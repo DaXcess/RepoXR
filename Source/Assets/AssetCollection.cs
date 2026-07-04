@@ -83,7 +83,7 @@ internal static class AssetCollection
         }
 
         // Load translations
-        Addressables.LoadContentCatalogAsync(Path.Combine(AddressablesPath, "catalog_0.1.json"), true)
+        Addressables.LoadContentCatalogAsync(Path.Combine(AddressablesPath, "catalog_0.1.bin"), true)
             .WaitForCompletion();
 
         OpenXRFeatures = assetBundle.LoadAsset<OpenXRFeaturePack>("OpenXRFeatures");

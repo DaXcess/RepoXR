@@ -15,7 +15,7 @@ internal static class LoadingUIPatches
     [HarmonyPostfix]
     private static void OnStartLoading()
     {
-        Object.FindObjectOfType<RepoXR.UI.LoadingUI>()?.ResetPosition();
+        Object.FindAnyObjectByType<RepoXR.UI.LoadingUI>()?.ResetPosition();
     }
 
     /// <summary>

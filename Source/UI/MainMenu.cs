@@ -35,6 +35,10 @@ public class MainMenu : MonoBehaviour
         SetupMainCamera();
         SetupMainCanvas();
         SetupControllers();
+
+        // Dirty hack to restore the pre-0.5.0 camera position in the main menu
+        while (CameraNoPlayerTarget.instance == null) yield return null;
+        CameraNoPlayerTarget.instance.transform.position = new Vector3(-52.64f, 3.08f, -13.77f);
     }
     
     private static void DisableEventSystem()
@@ -80,7 +84,7 @@ public class MainMenu : MonoBehaviour
             mainCanvas.transform.Find("HUD/Chat").gameObject.SetActive(false);
 
         // Move top menu selection outline
-        var selection = FindObjectOfType<MenuSelectionBoxTop>(true);
+        var selection = FindAnyObjectByType<MenuSelectionBoxTop>(FindObjectsInactive.Include);
         selection.transform.parent.parent = selection.transform.parent.parent.parent;
     }
 

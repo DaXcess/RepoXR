@@ -28,33 +28,12 @@ internal static class ItemVehiclePatches
         static float GetDriftDeadzone(ItemVehicle vehicle) => vehicle.currentDriver.IsVRPlayer() ? 0.5f : 0.1f;
     }
 
-    [HarmonyPatch(typeof(ItemVehicle), nameof(ItemVehicle.ApplyVehicleMovement))]
+    /// <summary>
+    /// Use the player's configured forward setting to control the vehicle forward vector
+    /// </summary>
+    [HarmonyPatch(typeof(ItemVehicle), nameof(ItemVehicle.ControlCameraForward), MethodType.Getter)]
     [HarmonyTranspiler]
-    private static IEnumerable<CodeInstruction> ApplyVehicleMovementPatch(IEnumerable<CodeInstruction> instructions)
-    {
-        return new CodeMatcher(instructions)
-            .MatchForward(false,
-                new CodeMatch(OpCodes.Callvirt,
-                    Method(typeof(PlayerLocalCamera), nameof(PlayerLocalCamera.GetOverrideTransform))))
-            .Repeat(m => m.Set(OpCodes.Call, ((Func<PlayerLocalCamera, Transform>)GetVehicleTargetForward).Method))
-            .InstructionEnumeration();
-    }
-
-    [HarmonyPatch(typeof(ItemVehicle), nameof(ItemVehicle.ApplyVehicleSteering))]
-    [HarmonyTranspiler]
-    private static IEnumerable<CodeInstruction> ApplyVehicleSteeringPatch(IEnumerable<CodeInstruction> instructions)
-    {
-        return new CodeMatcher(instructions)
-            .MatchForward(false,
-                new CodeMatch(OpCodes.Callvirt,
-                    Method(typeof(PlayerLocalCamera), nameof(PlayerLocalCamera.GetOverrideTransform))))
-            .Set(OpCodes.Call, ((Func<PlayerLocalCamera, Transform>)GetVehicleTargetForward).Method)
-            .InstructionEnumeration();
-    }
-
-    [HarmonyPatch(typeof(ItemVehicle), nameof(ItemVehicle.ApplyVehicleDrift))]
-    [HarmonyTranspiler]
-    private static IEnumerable<CodeInstruction> ApplyVehicleDriftPatch(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> CameraForwardPatch(IEnumerable<CodeInstruction> instructions)
     {
         return new CodeMatcher(instructions)
             .MatchForward(false,

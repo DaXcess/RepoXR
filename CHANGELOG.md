@@ -1,3 +1,8 @@
+# 1.3.0
+
+**Changes**:
+- Ported RepoXR and it's assets to Unity 6
+
 # 1.2.3
 
 **Changes**:

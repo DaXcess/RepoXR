@@ -3,7 +3,6 @@ using RepoXR.Assets;
 using RepoXR.Managers;
 using RepoXR.UI.Menu;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace RepoXR.Patches.UI;
 
@@ -35,19 +34,20 @@ internal static class MenuPatches
             return;
         
         var vrButton = Object.Instantiate(AssetCollection.VRSettingsButton, __instance.transform)
-            .GetComponent<Button>();
-        var vrRect = vrButton.GetComponent<RectTransform>();
+            .GetComponent<MenuButton>();
 
         // Brute forcing element positions
-        vrRect.anchoredPosition = new Vector2(126, 83);
-        vrButton.onClick.AddListener(() =>
+        vrButton.rectTransform.anchoredPosition = new Vector2(126, 76);
+        vrButton.originalButtonPosition = vrButton.transform.localPosition;
+        vrButton.button.onClick.AddListener(() =>
         {
             __instance.ButtonEventBack();
             MenuHelper.PageOpenOnTop(MenuHelper.RepoXRMenuPage.VRSettings);
         });
 
         // Move back button a bit down
-        __instance.transform.Find("Menu Button - Back").GetComponent<RectTransform>().anchoredPosition =
-            new Vector2(126, 35);
+        var backButton = __instance.transform.Find("Menu Button - Back").GetComponent<MenuButton>();
+        backButton.rectTransform.anchoredPosition = new Vector2(126, 25);
+        backButton.originalButtonPosition = backButton.transform.localPosition;
     }
 }

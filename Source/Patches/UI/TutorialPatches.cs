@@ -65,7 +65,7 @@ internal static class TutorialPatches
             [
                 new CodeInstruction(OpCodes.Ldarg_0),
                 new CodeInstruction(OpCodes.Ldfld,
-                    Field(Inner(typeof(TutorialUI), "<SwitchPage>d__34"), "<>4__this"))
+                    Field(Inner(typeof(TutorialUI), "<SwitchPage>d__35"), "<>4__this"))
             ]
             : [new CodeInstruction(OpCodes.Ldloc_1)];
 

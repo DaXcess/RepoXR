@@ -27,7 +27,7 @@ public class PasswordUI : MonoBehaviour
         passwordPage.transform.localScale = Vector3.one;
         passwordPage.GetComponent<RectTransform>().pivot = Vector2.one * 0.5f;
         
-        FindObjectOfType<MenuSelectionBoxTop>().transform.parent.SetParent(loadingUi.transform);
+        FindAnyObjectByType<MenuSelectionBoxTop>().transform.parent.SetParent(loadingUi.transform);
         
         // Create a keyboard
 

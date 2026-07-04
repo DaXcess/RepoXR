@@ -10,7 +10,7 @@ public class LoadingUI : MonoBehaviour
     private static Vector3 lastLocalPosition;
     private static float lastLocalRotation;
     
-    private new Transform camera;
+    private Transform camera;
 
     private void Awake()
     {

@@ -117,7 +117,7 @@ public class VRRig : MonoBehaviour
         flashlight = FlashlightController.Instance;
 
         // Map tool
-        mapTool = FindObjectsOfType<MapToolController>().First(tool => tool.PlayerAvatar.isLocal);
+        mapTool = FindObjectsByType<MapToolController>(FindObjectsSortMode.None).First(tool => tool.PlayerAvatar.isLocal);
 
         planeOffsetTransform.localPosition = Vector3.up * Plugin.Config.HUDPlaneOffset.Value;
 

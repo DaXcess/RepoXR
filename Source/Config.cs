@@ -25,7 +25,7 @@ public class Config(string assemblyPath, ConfigFile file)
     public ConfigEntry<bool> ExtendedDebugging { get; } = file.Create("General", nameof(ExtendedDebugging), false,
         "Enables verbose debug logging during OpenXR initialization and loads symbols during startup");
 
-    [ConfigDescriptor(customName: "VR Prescence", falseText: "Shown", trueText: "Hidden")]
+    [ConfigDescriptor(customName: "VR Presence", falseText: "Shown", trueText: "Hidden")]
     public ConfigEntry<bool> DisableVRPresence { get; } = file.Create("General", nameof(DisableVRPresence), false,
         "Disable the addition of VR status to Discord and Steam prescence.");
 

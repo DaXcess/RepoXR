@@ -14,7 +14,7 @@ public class VRMapTool : MonoBehaviour
     private DirtFinderCounter playerCounter;
 
     private RenderTexture displayTexture;
-    private new Light light;
+    private Light light;
 
     private Transform displaySpring;
 
@@ -32,7 +32,8 @@ public class VRMapTool : MonoBehaviour
 
     public static void Create()
     {
-        var tool = FindObjectsOfType<MapToolController>().FirstOrDefault(t => t.PlayerAvatar.isLocal);
+        var tool = FindObjectsByType<MapToolController>(FindObjectsSortMode.None)
+            .FirstOrDefault(t => t.PlayerAvatar.isLocal);
         if (instance != null || VRSession.Instance is not { } session || tool is null || !tool.PlayerAvatar.isLocal)
             return;
 

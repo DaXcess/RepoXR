@@ -33,7 +33,7 @@ internal static class Experiments
         __result = true;
     }
 
-    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.DebugDev))]
+    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.DebugUser))]
     [HarmonyPostfix]
     private static void IAmASurgeonIMeanDeveloper(ref bool __result)
     {

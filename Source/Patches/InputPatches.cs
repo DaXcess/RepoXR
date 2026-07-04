@@ -243,9 +243,9 @@ internal static class InputPatches
     /// </summary>
     [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputDisplayGetString))]
     [HarmonyPrefix]
-    private static bool InputDisplayGetString(InputAction action, int bindingIndex, ref string __result)
+    private static bool InputDisplayGetString(InputAction _action, int _index, ref string __result)
     {
-        var binding = action.bindings[bindingIndex].effectivePath;
+        var binding = _action.bindings[_index].effectivePath;
         __result = Utils.GetControlSpriteString(binding);
 
         return false;
@@ -345,6 +345,12 @@ internal static class InputPatches
         PatchMenuElementServerMouseInputs(IEnumerable<CodeInstruction> instructions) =>
         new CodeMatcher(instructions).PatchMouseInputs().InstructionEnumeration();
 
+    [HarmonyPatch(typeof(MenuElementLanguage), nameof(MenuElementLanguage.Update))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction>
+        PatchMenuElementLanguageMouseInputs(IEnumerable<CodeInstruction> instructions) =>
+        new CodeMatcher(instructions).PatchMouseInputs().InstructionEnumeration();
+
     [HarmonyPatch(typeof(MenuElementSliderPlayerMicGainSteam), nameof(MenuElementSliderPlayerMicGainSteam.Update))]
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction>
@@ -366,6 +372,18 @@ internal static class InputPatches
     private static bool PreventDoublePressPatch(Button __instance)
     {
         return !__instance.TryGetComponent<MenuButton>(out _);
+    }
+
+    /// <summary>
+    /// Make sure UI clicks are registered to whichever interactor is currently active
+    /// </summary>
+    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.InputUIClick))]
+    [HarmonyPrefix]
+    private static bool InputUIClick(ref bool __result)
+    {
+        __result = XRRayInteractorManager.Instance?.GetTriggerDown() ?? SemiFunc.InputDown(InputKey.UIClick);
+
+        return false;
     }
 
     private static bool GetMouseButtonVR(int button)

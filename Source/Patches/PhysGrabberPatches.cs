@@ -241,7 +241,8 @@ internal static class PhysGrabberUniversalPatches
     {
         return new CodeMatcher(instructions)
             .MatchForward(false,
-                new CodeMatch(OpCodes.Call, Method(typeof(Quaternion), nameof(Quaternion.Angle))))
+                new CodeMatch(OpCodes.Call,
+                    Method(typeof(Quaternion), nameof(Quaternion.Angle), [typeof(Quaternion), typeof(Quaternion)])))
             .Advance(-5)
             .SetAndAdvance(OpCodes.Call, ((Func<PhysGrabber, Quaternion>)GetRotation).Method)
             .RemoveInstruction()

@@ -34,10 +34,9 @@ internal static class UIPatches
     [HarmonyPostfix]
     private static void DisableMainMenuAnimation(MenuPageMain __instance)
     {
-        __instance.menuPage.disableIntroAnimation = true;
-        __instance.doIntroAnimation = false;
+        __instance.doIntroAnimation = true;
         __instance.transform.localPosition = Vector3.zero;
-        __instance.waitTimer = 3;
+        __instance.waitTimer = 4f;
         __instance.introDone = true;
     }
 
@@ -105,6 +104,15 @@ internal static class UIPatches
                     Method(typeof(RectTransformUtility), nameof(RectTransformUtility.RectangleContainsScreenPoint),
                         [typeof(RectTransform), typeof(Vector2), typeof(Camera)])))
             .SetOperandAndAdvance(((Func<RectTransform, Vector2, Camera, bool>)RectangleContainsCanvasPoint).Method)
+            // Remove lossy scale multiplication
+            .MatchForward(false, new CodeMatch(OpCodes.Callvirt, PropertyGetter(typeof(Transform), nameof(Transform.lossyScale)))) // width
+            .Advance(-1)
+            .RemoveInstructions(3)
+            .Insert(new CodeInstruction(OpCodes.Ldc_R4, 1.0f))
+            .MatchForward(false, new CodeMatch(OpCodes.Callvirt, PropertyGetter(typeof(Transform), nameof(Transform.lossyScale)))) // height
+            .Advance(-1)
+            .RemoveInstructions(3)
+            .Insert(new CodeInstruction(OpCodes.Ldc_R4, 1.0f))
             // Prevent some world check from failing when rotated by 180 degrees
             .SearchBack(instr => instr.opcode == OpCodes.Brfalse)
             .SetOpcodeAndAdvance(OpCodes.Br)
@@ -275,6 +283,10 @@ internal static class UIPatches
     [HarmonyPostfix]
     private static void OnControlsPageOpened(MenuPageSettingsControls __instance)
     {
+        // For some reason the language page also contains the MenuPageSettingsControls script. CTRL+C CTRL+V moment?
+        if (__instance.menuPage.name != "Menu Page Settings Controls(Clone)")
+            return;
+
         __instance.gameObject.AddComponent<RebindManager>();
     }
 

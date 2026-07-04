@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <Description>Collecting Valuables in VR</Description>
-        <Version>1.2.3</Version>
+        <Version>1.3.0</Version>
         <Authors>DaXcess</Authors>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <LangVersion>latest</LangVersion>
@@ -40,18 +40,18 @@
         <PackageReference Include="Facepunch.Steamworks" Version="2.3.3" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
         <PackageReference Include="PhotonUnityNetworking" Version="0.1.2" />
-        <PackageReference Include="Unity.Addressables" Version="1.27.0" />
-        <PackageReference Include="Unity.InputSystem" Version="1.14.2" />
+        <PackageReference Include="Unity.Addressables" Version="2.9.1" />
+        <PackageReference Include="Unity.InputSystem" Version="1.19.0" />
         <PackageReference Include="Unity.Localization" Version="1.5.9" />
-        <PackageReference Include="Unity.Rendering.PostProcessing" Version="3.4.0" />
-        <PackageReference Include="Unity.RenderPipelines.Core" Version="14.0.11" />
+        <PackageReference Include="Unity.Rendering.PostProcessing" Version="3.5.4" />
+        <PackageReference Include="Unity.RenderPipelines.Core" Version="17.3.0" />
         <PackageReference Include="Unity.TextMeshPro" Version="3.0.6" />
-        <PackageReference Include="Unity.XR.CoreUtils" Version="2.3.0" />
-        <PackageReference Include="Unity.XR.Interaction.Toolkit" Version="2.5.4" />
-        <PackageReference Include="Unity.XR.LegacyInputHelpers" Version="2.1.10" />
-        <PackageReference Include="Unity.XR.Management" Version="4.5.0" />
-        <PackageReference Include="Unity.XR.OpenXR" Version="1.10.0" />
-        <PackageReference Include="UnityEngine.Modules" Version="2022.3.67" IncludeAssets="compile" />
+        <PackageReference Include="Unity.XR.CoreUtils" Version="2.6.0" />
+        <PackageReference Include="Unity.XR.Interaction.Toolkit" Version="3.3.2" />
+        <PackageReference Include="Unity.XR.LegacyInputHelpers" Version="2.1.13" />
+        <PackageReference Include="Unity.XR.Management" Version="4.5.4" />
+        <PackageReference Include="Unity.XR.OpenXR" Version="1.16.1" />
+        <PackageReference Include="UnityEngine.Modules" Version="6000.3.16" IncludeAssets="compile" />
         <PackageReference Include="UnityEngine.UI" Version="1.0.0" />
     </ItemGroup>
     

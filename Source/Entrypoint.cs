@@ -241,7 +241,7 @@ internal static class UniversalEntrypoint
 
     private static void ShowEarlyAccessWarning()
     {
-        if (earlyAccessWarningShown || !VRSession.InVR)
+        if (earlyAccessWarningShown || !VRSession.InVR || Plugin.GameDebugBuild)
             return;
 
         earlyAccessWarningShown = true;
