@@ -168,20 +168,25 @@ public class GameHud : MonoBehaviour
             },
             layer = 5
         }.AddComponent<Canvas>();
-        var menu = MenuHolder.instance.transform;
-        var rect = menu.GetComponent<RectTransform>();
+        var canvasRect = canvas.GetComponent<RectTransform>();
+        var canvasMask = canvas.gameObject.AddComponent<RectMask2D>();
 
         canvas.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>();
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.sortingOrder = 5;
+        canvasRect.sizeDelta = new Vector2(720, 405);
+        canvasRect.pivot = Vector2.zero;
+        canvasMask.softness = new Vector2Int(10, 10);
+
+        var menu = MenuHolder.instance.transform;
+        var menuRect = menu.GetComponent<RectTransform>();
 
         menu.SetParent(canvas.transform, false);
         menu.localPosition = Vector3.zero;
         menu.localRotation = Quaternion.identity;
         menu.localScale = Vector3.one;
-        menu.gameObject.AddComponent<RectMask2D>();
 
-        var pixelOffset = -(rect.sizeDelta * 0.5f) + new Vector2(50, 0);
+        var pixelOffset = -(menuRect.sizeDelta * 0.5f) + new Vector2(50, 0);
         
         pause = canvas.gameObject.AddComponent<PauseUI>();
         pause.positionOffset = new Vector3(pixelOffset.x * 0.01f, pixelOffset.y * 0.01f, 0);

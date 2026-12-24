@@ -18,12 +18,15 @@ public class SettingsCategoryPage : MonoBehaviour
     
     private void Start()
     {
-        categoryText.text = categoryName;
+        categoryText.text = Utils.Ls($"SETTINGS.VR_SETTINGS.{categoryName.ToUpperInvariant()}");
 
-        var positionOffset = -50f;
+        var positionOffset = -40f;
 
-        if (categoryName == "General")
+        // Manually instantiate the OpenXR runtime settings option
+        if (categoryName == "General" && !Native.IsWindowsEmulated())
         {
+            positionOffset -= 10f;
+
             var setting = Instantiate(AssetCollection.RuntimeSetting, scrollerTransform).GetComponent<RuntimeSettingOption>();
             setting.rectTransform.anchoredPosition += new Vector2(0, positionOffset);
 
@@ -47,7 +50,9 @@ public class SettingsCategoryPage : MonoBehaviour
 
             setting.settingCategory = categoryName;
             setting.settingName = def.Key;
-            setting.settingDisplayName = descriptor.CustomName;
+            setting.settingDisplayName = string.IsNullOrEmpty(descriptor.NameKey)
+                ? descriptor.CustomName
+                : Utils.Ls($"SETTINGS.OPTION.{descriptor.NameKey}");
             setting.rectTransform.anchoredPosition += new Vector2(0, positionOffset);
 
             if (setting.GetComponent<MenuTwoOptions>() is { } menuTwoOptions)
@@ -57,8 +62,14 @@ public class SettingsCategoryPage : MonoBehaviour
             {
                 var menuOptions = setting.GetComponent<MenuTwoOptions>();
 
-                menuOptions.option1Text = descriptor.TrueText;
-                menuOptions.option2Text = descriptor.FalseText;
+                menuOptions.option1Text =
+                    string.IsNullOrEmpty(descriptor.NameKey) || string.IsNullOrEmpty(descriptor.TrueKey)
+                        ? descriptor.TrueText
+                        : Utils.Ls($"SETTINGS.OPTION.{descriptor.NameKey}.{descriptor.TrueKey}");
+                menuOptions.option2Text = string.IsNullOrEmpty(descriptor.NameKey) ||
+                                          string.IsNullOrEmpty(descriptor.FalseKey)
+                    ? descriptor.FalseText
+                    : Utils.Ls($"SETTINGS.OPTION.{descriptor.NameKey}.{descriptor.FalseKey}");
             }
             else if (val.SettingType != typeof(bool))
             {
@@ -72,10 +83,17 @@ public class SettingsCategoryPage : MonoBehaviour
                 if (val.SettingType.IsEnum)
                 {
                     foreach (var variant in Enum.GetNames(val.SettingType))
+                    {
+                        var optionText = val.SettingType.GetField(variant)?.GetCustomAttribute<LocaleKeyAttribute>() is
+                            { } localeKey && !string.IsNullOrEmpty(descriptor.NameKey)
+                            ? Utils.Ls($"SETTINGS.OPTION.{descriptor.NameKey}.{localeKey.Key}")
+                            : Utils.ToHumanReadable(variant);
+
                         slider.customOptions.Add(new FloatMenuSlider.CustomOption
                         {
-                            customOptionText = Utils.ToHumanReadable(variant)
+                            customOptionText = optionText
                         });
+                    }
 
                     slider.hasCustomOptions = true;
                     slider.currentValue = (int)val.BoxedValue;
@@ -100,9 +118,6 @@ public class SettingsCategoryPage : MonoBehaviour
                         slider.currentValue = (int)val.BoxedValue;
                         slider.isInteger = true;
                         break;
-                    default:
-                        positionOffset -= 30f;
-                        continue;
                 }
             }
             

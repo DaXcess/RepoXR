@@ -1,10 +1,9 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using RepoXR.Assets;
 using RepoXR.Managers;
-using RepoXR.UI.Expressions;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,9 +17,10 @@ public class VRInputSystem : MonoBehaviour
     private PlayerInput playerInput;
 
     public InputActionAsset Actions => playerInput.actions;
-    public string CurrentControlScheme => playerInput.currentControlScheme;
+    public string CurrentControlScheme => playerInput.currentControlScheme ?? "";
 
     private Dictionary<string, bool> inputToggle = [];
+    private string lastControlScheme;
 
     private void Awake()
     {
@@ -49,101 +49,20 @@ public class VRInputSystem : MonoBehaviour
 
     private void OnEnable()
     {
-        playerInput.actions["Chat"].performed += ChatPerformed;
-        playerInput.actions["Chat"].canceled += ChatCanceled;
         playerInput.onControlsChanged += OnControlsChanged;
 
+        TMP_Text.OnSpriteAssetRequest += OnSpriteAssetRequest;
         Plugin.Config.LeftHandDominant.SettingChanged += DominantHandChanged;
     }
 
     private void OnDisable()
     {
-        playerInput.actions["Chat"].performed -= ChatPerformed;
-        playerInput.actions["Chat"].canceled -= ChatCanceled;
         playerInput.onControlsChanged -= OnControlsChanged;
 
+        TMP_Text.OnSpriteAssetRequest -= OnSpriteAssetRequest;
         Plugin.Config.LeftHandDominant.SettingChanged -= DominantHandChanged;
     }
 
-    // Special chat input section
-
-    private Coroutine? chatHoldCoroutine;
-    private bool chatHoldTriggered;
-    private int chatChoice;    
-
-    private void ChatPerformed(InputAction.CallbackContext context)
-    {
-        // Disable chat when expression radial is open
-        if (ExpressionRadial.instance &&
-            (ExpressionRadial.instance.isActive || ExpressionRadial.instance.closedLastPress))
-            return;
-
-        // Disable chat when pause menu is open
-        if (!SemiFunc.MenuLevel() && MenuManager.instance.currentMenuPage)
-            return;
-        
-        chatHoldTriggered = false;
-        chatHoldCoroutine = StartCoroutine(HoldTimer());
-    }
-
-    private void ChatCanceled(InputAction.CallbackContext context)
-    {
-        // Disable chat when expression radial is open
-        if (ExpressionRadial.instance &&
-            (ExpressionRadial.instance.isActive || ExpressionRadial.instance.closedLastPress))
-        {
-            ExpressionRadial.instance.closedLastPress = false;
-            return;
-        }
-        
-        // Disable chat when pause menu is open
-        if (!SemiFunc.MenuLevel() && MenuManager.instance.currentMenuPage)
-            return;
-        
-        if (chatHoldCoroutine != null)
-        {
-            StopCoroutine(chatHoldCoroutine);
-            chatHoldCoroutine = null;
-        }
-
-        if (chatHoldTriggered)
-        {
-            chatHoldTriggered = false;
-            return;
-        }
-
-        chatChoice = 1;
-    }
-
-    private IEnumerator HoldTimer()
-    {
-        yield return new WaitForSeconds(0.3f);
-
-        if (!playerInput.actions["Chat"].IsPressed())
-            yield break;
-
-        chatHoldTriggered = true;
-        chatChoice = 2;
-    }
-
-    public bool ChatPressed()
-    {
-        if (chatChoice != 1)
-            return false;
-
-        chatChoice = 0;
-        return true;
-    }
-
-    public bool ExpressionPressed()
-    {
-        if (chatChoice != 2)
-            return false;
-
-        chatChoice = 0;
-        return true;
-    }
-    
     // Other input system related methods
 
     public void ActivateInput()
@@ -205,8 +124,17 @@ public class VRInputSystem : MonoBehaviour
             playerInput.actions.LoadBindingOverridesFromJson(Plugin.Config.ControllerBindingsOverride.Value);
     }
 
-    private static void OnControlsChanged(PlayerInput input)
+    private void OnControlsChanged(PlayerInput input)
     {
         Logger.LogInfo($"Detected controllers: {input.currentControlScheme}");
+
+        if (lastControlScheme == input.currentControlScheme)
+            return;
+
+        lastControlScheme = input.currentControlScheme;
+        InputGlyphs.NotifyGlyphsChanged();
     }
+
+    private static TMP_SpriteAsset OnSpriteAssetRequest(int _hashCode, string assetName) =>
+        AssetCollection.LoadAsset<TMP_SpriteAsset>(assetName);
 }

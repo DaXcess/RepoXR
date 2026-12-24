@@ -30,7 +30,7 @@ internal static class ValuableCrystalBallPatches
                 new CodeMatch(OpCodes.Callvirt, Method(typeof(CameraAim), nameof(CameraAim.AimTargetSet))))
             .SetAndAdvance(OpCodes.Call, Plugin.GetConfigGetter())
             .InsertAndAdvance(
-                new CodeInstruction(OpCodes.Callvirt, PropertyGetter(typeof(Config), nameof(Config.ReducedAimImpact))),
+                new CodeInstruction(OpCodes.Callvirt, PropertyGetter(typeof(Config), nameof(Config.ReducedMotion))),
                 new CodeInstruction(OpCodes.Callvirt,
                     PropertyGetter(typeof(ConfigEntry<bool>), nameof(ConfigEntry<>.Value))),
                 new CodeInstruction(OpCodes.Callvirt, Method(typeof(VRCameraAim), nameof(VRCameraAim.SetAimTarget)))
@@ -57,7 +57,7 @@ internal static class ValuableCrystalBallPatches
 
         var value = Actions.Instance["Turn"].ReadValue<float>();
 
-        if (!Plugin.Config.AnalogSmoothTurn.Value)
+        if (Plugin.Config.NormalizeSmoothTurn.Value)
             value = value == 0 ? 0 : Math.Sign(value);
 
         crystalBallPlayerRotation += 180 * Time.deltaTime * value * 0.5f;

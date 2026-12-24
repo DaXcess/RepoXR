@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using Object = UnityEngine.Object;
 
 namespace RepoXR.Assets;
 
@@ -27,9 +28,9 @@ internal static class AssetCollection
     public static GameObject CustomCamera;
     public static GameObject VRTumble;
     public static GameObject Keyboard;
-    public static GameObject ExpressionWheel;
     public static GameObject ValuableDiscover;
     public static GameObject FocusSphere;
+    public static GameObject VRRayInteractorManager;
 
     public static GameObject MenuSettings;
     public static GameObject MenuSettingsCategory;
@@ -63,7 +64,7 @@ internal static class AssetCollection
     public static string AddressablesPath =>
         Path.Combine(Path.GetDirectoryName(Plugin.Config.AssemblyPath)!, "Addressables");
     
-    public static bool LoadAssets()
+    public static bool Initialize()
     {
         if (!ValidateFPTSVersion())
         {
@@ -97,9 +98,9 @@ internal static class AssetCollection
         CustomCamera = assetBundle.LoadAsset<GameObject>("Custom Camera");
         VRTumble = assetBundle.LoadAsset<GameObject>("VRTumble");
         Keyboard = assetBundle.LoadAsset<GameObject>("NonNativeKeyboard");
-        ExpressionWheel = assetBundle.LoadAsset<GameObject>("Expression Radial");
         ValuableDiscover = assetBundle.LoadAsset<GameObject>("Valuable Discover");
         FocusSphere = assetBundle.LoadAsset<GameObject>("Focus Sphere");
+        VRRayInteractorManager = assetBundle.LoadAsset<GameObject>("VR Ray Interaction Manager");
         
         MenuSettings = assetBundle.LoadAsset<GameObject>("VR Settings Page");
         MenuSettingsCategory = assetBundle.LoadAsset<GameObject>("VR Settings Page - Category");
@@ -137,6 +138,10 @@ internal static class AssetCollection
 
         return true;
     }
+
+    public static T LoadAsset<T>(string path) where T : Object => assetBundle.LoadAsset<T>(path);
+
+    public static T[] LoadAssets<T>() where T: Object => assetBundle.LoadAllAssets<T>();
 
     public static AsyncOperationHandle<LocalizedAsset> GetLocalizedAsset(string name)
     {

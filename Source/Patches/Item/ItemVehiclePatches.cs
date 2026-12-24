@@ -43,9 +43,9 @@ internal static class ItemVehiclePatches
             .InstructionEnumeration();
     }
 
-    [HarmonyPatch(typeof(ItemVehicle), nameof(ItemVehicle.UpdateSteering))]
+    [HarmonyPatch(typeof(ValuableArcticSnowBike), nameof(ValuableArcticSnowBike.DriveHeadingUpdate))]
     [HarmonyTranspiler]
-    private static IEnumerable<CodeInstruction> UpdateSteeringPatch(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> SnowBikeHeadingPatch(IEnumerable<CodeInstruction> instructions)
     {
         return new CodeMatcher(instructions)
             .MatchForward(false,

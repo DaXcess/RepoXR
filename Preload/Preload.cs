@@ -55,8 +55,7 @@ public static class Preload
             Directory.CreateDirectory(openXr);
 
         var manifest = Path.Combine(openXr, "UnitySubsystemsManifest.json");
-        if (!File.Exists(manifest))
-            File.WriteAllText(manifest, VR_MANIFEST);
+        File.WriteAllText(manifest, VR_MANIFEST);
 
         var plugins = Path.Combine(root, "Plugins");
         var oxrPluginTarget = Path.Combine(plugins, "UnityOpenXR.dll");

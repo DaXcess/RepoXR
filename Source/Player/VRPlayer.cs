@@ -1,12 +1,15 @@
 ﻿using System;
 using System.Collections;
+using HarmonyLib;
 using RepoXR.Assets;
 using RepoXR.Input;
 using RepoXR.Managers;
 using RepoXR.Player.Camera;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
+using UnityEngine.Rendering;
 using NetworkPlayer = RepoXR.Networking.NetworkPlayer;
 
 namespace RepoXR.Player;
@@ -115,7 +118,7 @@ public class VRPlayer : MonoBehaviour
                 localPosition = Vector3.forward * 0.513f
             }
         }.transform;
-        
+
         // Create local network player
         networkPlayer = gameObject.AddComponent<NetworkPlayer>();
         networkPlayer.playerAvatar = localController.playerAvatarScript;
@@ -172,11 +175,44 @@ public class VRPlayer : MonoBehaviour
 
         shadowTransform.position = localRig.HeadLampEnabled() ? mainTransform.position : anchor.position;
         shadowTransform.rotation = mainTransform.rotation;
+
+        // Update shadow map tool transform
+        var mapTool = MapToolController.instance;
+        var mapToolShadowParent = mapTool.LocalShadowsParent.transform.parent;
+        mapToolShadowParent.position =
+            localRig.mapWasLastHeldLeftHand ? leftHandAnchor.position : rightHandAnchor.position;
+        mapToolShadowParent.rotation = mapTool.transform.parent.rotation * Quaternion.Euler(315, 0, 0);
     }
 
     public void DisableGrabRotate(float time)
     {
         disableRotateTimer = time;
+    }
+
+    /// <summary>
+    /// Setup local game objects to be visible for mirror reflections
+    /// </summary>
+    public void StartLocalReflection()
+    {
+        // Set up claw for reflection
+        playerRightArm.grabberClawParent.gameObject.SetLayerRecursively(0);
+        playerRightArm.grabberClawParent.GetComponentsInChildren<MeshRenderer>()
+            .Do(mesh => mesh.shadowCastingMode = ShadowCastingMode.On);
+        playerRightArm.grabberClawParent.SetParent(VRSession.IsLeftHanded ? leftHandAnchor : rightHandAnchor);
+        playerRightArm.grabberClawParent.transform.localPosition = Vector3.zero;
+    }
+
+    /// <summary>
+    /// Revert local game objects back to their local state after rendering their reflection
+    /// </summary>
+    public void EndLocalReflection()
+    {
+        // Revert claw after reflection render
+        playerRightArm.grabberClawParent.gameObject.SetLayerRecursively(6);
+        playerRightArm.grabberClawParent.GetComponentsInChildren<MeshRenderer>()
+            .Do(mesh => mesh.shadowCastingMode = ShadowCastingMode.Off);
+        playerRightArm.grabberClawParent.SetParent(VRSession.Instance.Player.MainHand);
+        playerRightArm.grabberClawParent.localPosition = Vector3.zero;
     }
 
     private void ResetHeight()
@@ -290,7 +326,7 @@ public class VRPlayer : MonoBehaviour
         {
             case Config.TurnProviderOption.Snap:
                 var should = Mathf.Abs(value) > 0.75f;
-                var snapSize = Plugin.Config.SnapTurnSize.Value;
+                var snapSize = Plugin.Config.SnapTurnDegrees.Value;
                 
                 // Funny hourglass makes turning slower :)
                 if (PlayerController.instance.overrideTimeScaleTimer > 0)
@@ -307,14 +343,14 @@ public class VRPlayer : MonoBehaviour
                 break;
             
             case Config.TurnProviderOption.Smooth:
-                if (!Plugin.Config.AnalogSmoothTurn.Value)
+                if (Plugin.Config.NormalizeSmoothTurn.Value)
                     value = value == 0 ? 0 : Math.Sign(value);
 
                 if (PlayerController.instance.overrideTimeScaleTimer > 0)
                     value *= PlayerController.instance.overrideTimeScaleMultiplier;
 
                 if (value != 0)
-                    cameraAim.TurnAimNow(180 * Time.deltaTime * Plugin.Config.SmoothTurnSpeedModifier.Value * value);
+                    cameraAim.TurnAimNow(180 * Time.deltaTime * Plugin.Config.SmoothTurnSpeed.Value * value);
 
                 break;
             

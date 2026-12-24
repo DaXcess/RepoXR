@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using RepoXR.Assets;
 using RepoXR.Input;
 using RepoXR.Player.Camera;
 using UnityEngine;
@@ -26,11 +27,11 @@ public class MainMenu : MonoBehaviour
     {
         Actions.Instance["ResetHeight"].performed -= OnResetHeight;
     }
-    
+
     private IEnumerator Start()
     {
         yield return null;
-        
+
         DisableEventSystem();
         SetupMainCamera();
         SetupMainCanvas();
@@ -40,14 +41,14 @@ public class MainMenu : MonoBehaviour
         while (CameraNoPlayerTarget.instance == null) yield return null;
         CameraNoPlayerTarget.instance.transform.position = new Vector3(-52.64f, 3.08f, -13.77f);
     }
-    
+
     private static void DisableEventSystem()
     {
         var input = GameObject.Find("EventSystem")?.GetComponent<InputSystemUIInputModule>();
         if (input != null)
             input.enabled = false;
     }
-    
+
     private void SetupMainCamera()
     {
         // Camera rendering setup
@@ -65,15 +66,18 @@ public class MainMenu : MonoBehaviour
         mainCanvas.transform.position = new Vector3(-45, -0.75f, 6);
         mainCanvas.transform.eulerAngles = new Vector3(0, 50, 0);
         mainCanvas.transform.localScale = Vector3.one * 0.03f;
-        mainCanvas.transform.Find("HUD").gameObject.AddComponent<RectMask2D>();
-        
+
+        // Add a soft 2D mask to the main canvas
+        var canvasMask = mainCanvas.gameObject.AddComponent<RectMask2D>();
+        canvasMask.softness = new Vector2Int(10, 10);
+
         Destroy(mainCanvas.GetComponent<GraphicRaycaster>());
         mainCanvas.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>();
-        
+
         // Remove game HUD elements
         mainCanvas.transform.Find("HUD/Game Hud").gameObject.SetActive(false);
         mainCanvas.transform.Find("HUD/Chat Local").gameObject.SetActive(false);
-        
+
         // Set up chat
         if (RunManager.instance.levelCurrent == RunManager.instance.levelLobbyMenu)
         {
@@ -90,7 +94,7 @@ public class MainMenu : MonoBehaviour
 
     private void SetupControllers()
     {
-        mainCamera.transform.parent.gameObject.AddComponent<XRRayInteractorManager>();
+        Instantiate(AssetCollection.VRRayInteractorManager, mainCamera.transform.parent);
     }
 
     private static IEnumerator LobbyLinkCopy()
@@ -98,22 +102,22 @@ public class MainMenu : MonoBehaviour
         while (true)
         {
             yield return null;
-            
+
             if ((!UnityEngine.Input.GetKey(KeyCode.LeftControl) && !UnityEngine.Input.GetKey(KeyCode.RightControl)) ||
-                !UnityEngine.Input.GetKeyDown(KeyCode.C)) 
+                !UnityEngine.Input.GetKeyDown(KeyCode.C))
                 continue;
-            
-            var lobby = SteamManager.instance.currentLobby;
+
+            var lobby = SteamLobbyManager.instance.currentLobby;
             var link = $"steam://joinlobby/3241660/{lobby.Id}/{lobby.Owner.Id}";
 
             GUIUtility.systemCopyBuffer = link;
-            
+
             Logger.LogInfo($"Copied lobby link: {link}");
         }
-        
+
         // ReSharper disable once IteratorNeverReturns
     }
-    
+
     private static void OnResetHeight(InputAction.CallbackContext obj)
     {
         VRCameraAim.instance.SetPlayerAim(0, true);

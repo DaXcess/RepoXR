@@ -25,4 +25,12 @@ public class VRCameraTracker : TrackedPoseDriver
 
         base.SetLocalTransform(newPosition, rotation);
     }
+
+    private new void OnDisable()
+    {
+        // Intentionally do not unbind input actions as scenes may be loaded additively
+
+        InputSystem.onAfterUpdate -= UpdateCallback;
+        InputSystem.onDeviceChange -= OnDeviceChanged;
+    }
 }

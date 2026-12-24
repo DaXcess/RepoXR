@@ -1,7 +1,23 @@
 # 1.3.0
 
+**Additions**:
+- Added support for the Steam Frame
+- Added support for localization
+- Added an option for changing object rotation sensitivity
+- Added an option for controlling the haptic feedback strength
+- Added an option to disable some post-processing effects for better performance
+
 **Changes**:
-- Ported RepoXR and it's assets to Unity 6
+- Improved performance by changing some camera settings
+- Ported RepoXR and its assets to Unity 6
+- Renamed some configuration options to work better with localization
+- Replaced input glyphs
+- Replaced the RepoXR emote wheel with the vanilla emote wheel
+- On Linux, only the default OpenXR runtime is used
+- Softened the edges of some screens
+
+**Fixes**:
+- Fixed the splash screen getting skipped without pressing any button
 
 # 1.2.3
 

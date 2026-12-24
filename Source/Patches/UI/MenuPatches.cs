@@ -18,10 +18,10 @@ internal static class MenuPatches
     {
         if (MenuManager.instance)
             return;
-        
+
         MenuHelper.RegisterCustomMenus(__instance);
     }
-    
+
     /// <summary>
     /// Insert VR settings into the settings menu
     /// </summary>
@@ -32,22 +32,35 @@ internal static class MenuPatches
         // On PC, only add the VR settings menu on the main menu
         if (!SemiFunc.MenuLevel() && !VRSession.InVR)
             return;
-        
+
+        var gamepadButton = __instance.transform.Find("Menu Button - Gamepad").GetComponent<MenuButton>();
+        var languageButton = __instance.transform.Find("Menu Button - Language").GetComponent<MenuButton>();
+        var backButton = __instance.transform.Find("Menu Button - Back").GetComponent<MenuButton>();
         var vrButton = Object.Instantiate(AssetCollection.VRSettingsButton, __instance.transform)
             .GetComponent<MenuButton>();
 
-        // Brute forcing element positions
-        vrButton.rectTransform.anchoredPosition = new Vector2(126, 76);
+        // Hide gamepad button in VR
+        if (VRSession.InVR)
+        {
+            gamepadButton.gameObject.SetActive(false);
+
+            vrButton.rectTransform.anchoredPosition = languageButton.rectTransform.anchoredPosition;
+            languageButton.rectTransform.anchoredPosition = gamepadButton.rectTransform.anchoredPosition;
+            languageButton.originalButtonPosition = gamepadButton.originalButtonPosition;
+        }
+        else
+        {
+            vrButton.rectTransform.anchoredPosition = new Vector2(126, 51);
+            backButton.rectTransform.anchoredPosition = new Vector2(126, 20);
+        }
+
         vrButton.originalButtonPosition = vrButton.transform.localPosition;
+        backButton.originalButtonPosition = backButton.transform.localPosition;
+
         vrButton.button.onClick.AddListener(() =>
         {
             __instance.ButtonEventBack();
             MenuHelper.PageOpenOnTop(MenuHelper.RepoXRMenuPage.VRSettings);
         });
-
-        // Move back button a bit down
-        var backButton = __instance.transform.Find("Menu Button - Back").GetComponent<MenuButton>();
-        backButton.rectTransform.anchoredPosition = new Vector2(126, 25);
-        backButton.originalButtonPosition = backButton.transform.localPosition;
     }
 }

@@ -1,5 +1,4 @@
 ﻿using HarmonyLib;
-using RepoXR.Assets;
 
 namespace RepoXR.Patches.UI;
 
@@ -15,7 +14,6 @@ internal static class ResultScreenPatches
     {
         if (!__instance.stateImpulse) return;
 
-        __instance.skipText.spriteAsset = AssetCollection.TMPInputsSpriteAsset;
         RepoXR.UI.LoadingUI.instance.ResetPosition();
     }
 

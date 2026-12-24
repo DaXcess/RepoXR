@@ -6,6 +6,7 @@ using System.Reflection;
 using BepInEx;
 using JetBrains.Annotations;
 using RepoXR.Assets;
+using RepoXR.Input.Processors;
 using RepoXR.Patches;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -15,22 +16,21 @@ using UnityEngine.XR;
 namespace RepoXR;
 
 [PublicAPI]
-[BepInPlugin(PLUGIN_GUID, PLUGIN_NAME, PLUGIN_VERSION)]
+[BepInPlugin(PLUGIN_GUID, PLUGIN_NAME, VersionInfo.VERSION)]
 public class Plugin : BaseUnityPlugin
 {
     public const string PLUGIN_GUID = "io.daxcess.repoxr";
     public const string PLUGIN_NAME = "RepoXR";
-    public const string PLUGIN_VERSION = "1.3.0";
+    public const string PLUGIN_VERSION = VersionInfo.VERSION_FULL;
 
-    public const string SUPPORTED_GAME_VERSION = "v0.5.0";
+    public const string SUPPORTED_GAME_VERSION = "v0.5.4";
 
     public new static Config Config { get; private set; } = null!;
     public static Flags Flags { get; private set; } = 0;
 
     public static string GameVersion => Environment.GetEnvironmentVariable("REPO_VERSION") ?? "v?";
 
-    public static bool GameDebugBuild => !Environment.GetCommandLineArgs().Contains("--repoxr-force-release-build") &&
-                                         Debug.isDebugBuild;
+    public static bool GameDebugBuild => !Env.Contains("--repoxr-force-release-build") && Debug.isDebugBuild;
 
     private void Awake()
     {
@@ -50,8 +50,7 @@ public class Plugin : BaseUnityPlugin
         Logger.LogInfo($"Starting {PLUGIN_NAME} v{PLUGIN_VERSION} ({GetCommitHash()})");
 
         // Allow disabling VR via config and command line
-        var disableVr = Config.DisableVR.Value ||
-                        Environment.GetCommandLineArgs().Contains("--disable-vr", StringComparer.OrdinalIgnoreCase);
+        var disableVr = Config.DisableVR.Value || Env.Contains("--disable-vr");
 
         if (disableVr)
             Logger.LogWarning("VR has been disabled by config or the `--disable-vr` command line flag");
@@ -62,7 +61,7 @@ public class Plugin : BaseUnityPlugin
             return;
         }
 
-        if (!AssetCollection.LoadAssets())
+        if (!AssetCollection.Initialize())
         {
             Logger.LogError("Disabling mod because assets could not be loaded!");
             return;
@@ -77,17 +76,21 @@ public class Plugin : BaseUnityPlugin
         Logger.LogDebug("Inserted universal patches using Harmony");
 
 #if DEBUG
-        if (Environment.GetCommandLineArgs().Contains("--repoxr-enable-experiments", StringComparer.OrdinalIgnoreCase))
+        if (Env.Contains("--repoxr-enable-experiments"))
             HarmonyPatcher.PatchClass(typeof(Experiments));
 #endif
 
-        if (Environment.GetCommandLineArgs().Contains("--repoxr-debug-eyetracking", StringComparer.OrdinalIgnoreCase))
+        if (Env.Contains("--repoxr-debug-eyetracking"))
             Flags |= Flags.EyeTrackingDebug;
+
+        if (Env.TryGetValue("--repoxr-crowdin-key", out var crowdinApiKey) &&
+            Env.TryGetValue("--repoxr-crowdin-lang", out var crowdinLangId))
+            Crowdin.SetupLocaleOverride(crowdinLangId, crowdinApiKey);
 
         Native.BringGameWindowToFront();
         Config.SetupGlobalCallbacks();
 
-        SceneManager.sceneLoaded += (scene, _) => UniversalEntrypoint.OnSceneLoad(scene.name);
+        SceneManager.sceneLoaded += UniversalEntrypoint.OnSceneLoad;
     }
 
     public static string GetCommitHash()
@@ -163,11 +166,14 @@ public class Plugin : BaseUnityPlugin
         RepoXR.Logger.LogDebug("Inserted VR patches using Harmony");
 
         // Change render pipeline settings if needed
-        XRSettings.eyeTextureResolutionScale = Config.CameraResolution.Value / 100f;
+        XRSettings.eyeTextureResolutionScale = Config.RenderResolution.Value / 100f;
 
         // Input settings
         InputSystem.settings.backgroundBehavior =
             InputSettings.BackgroundBehavior.IgnoreFocus; // Prevent VR from getting disabled when losing focus
+
+        // Register input processors
+        Vector2AxisDeadzone.Initialize();
 
         return true;
     }
@@ -198,6 +204,28 @@ public class Plugin : BaseUnityPlugin
         }
     }
 #endif
+}
+
+internal static class Env
+{
+    private static readonly string[] Args = Environment.GetCommandLineArgs();
+
+    public static bool Contains(string arg) => Args.Contains(arg, StringComparer.OrdinalIgnoreCase);
+
+    public static bool TryGetValue(string param, out string value)
+    {
+        var search = $"{param}=";
+        value = "";
+
+        foreach (var arg in Args)
+        {
+            if (!arg.StartsWith(search, StringComparison.OrdinalIgnoreCase)) continue;
+            value = arg.Split('=', 2)[1];
+            return true;
+        }
+
+        return false;
+    }
 }
 
 [Flags]

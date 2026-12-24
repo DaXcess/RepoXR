@@ -34,23 +34,7 @@ For more information on using the mod, check out the [RepoXR Thunderstore page](
 
 # Versions
 
-Here is a list of RepoXR versions and which version(s) of R.E.P.O. it supports
-
-| RepoXR | R.E.P.O. Version |
-|--------|------------------|
-| v1.2.3 | v0.4.4           |
-| v1.2.2 | v0.4.3           |
-| v1.2.1 | v0.4.3           |
-| v1.2.0 | v0.4.3           |
-| v1.1.2 | v0.3.0 - v0.3.2  |
-| v1.1.1 | v0.3.0 - v0.3.1  |
-| v1.1.0 | v0.3.0 - v0.3.1  |
-| v1.0.3 | v0.2.1           |
-| v1.0.2 | v0.2.1           |
-| v1.0.1 | v0.2.1           |
-| v1.0.0 | v0.2.0           |
-
-> RepoXR dynamically measures compatibility with the game during startup, meaning newer R.E.P.O. versions might be supported even though they aren't listed here.
+The latest list of supported versions that RepoXR can be played on can be found on the [RepoXR Thunderstore](https://thunderstore.io/c/repo/p/DaXcess/RepoXR) page. Just scroll down to the "Versions" section, where each version of RepoXR is paired with its supported R.E.P.O. game version.
 
 # Install from source
 
@@ -58,6 +42,6 @@ Here is a list of RepoXR versions and which version(s) of R.E.P.O. it supports
 
 To install the mod from the source code, you will first have to compile the mod. Instructions for this are available in [COMPILING.md](COMPILING.md).
 
-Next up you'll need to grab a copy of a previous release of RepoXR either from [Releases](https://github.com/DaXcess/RepoXR/releases) or from [Thunderstore](https://thunderstore.io/c/repo/p/DaXcess/RepoXR) (manual download). Extract this zip file and replace the `LCVR.dll` and/or the `LCVR.Preload.dll` files with the new files that you obtained after following the guide in [COMPILING.md](COMPILING.md).
+Next up you'll need to grab a copy of a previous release of RepoXR either from [Releases](https://github.com/DaXcess/RepoXR/releases) or from [Thunderstore](https://thunderstore.io/c/repo/p/DaXcess/RepoXR) (manual download). Extract this zip file and replace the `RepoXR.dll` and/or the `RepoXR.Preload.dll` files with the new files that you obtained after following the guide in [COMPILING.md](COMPILING.md).
 
 You can *also* manually build the required plugins, asset bundles and addressables by cloning the [RepoXR-Unity](https://github.com/DaXcess/RepoXR-Unity) and performing the necessary steps (which I am not planning on documenting).

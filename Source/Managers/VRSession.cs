@@ -3,6 +3,7 @@ using RepoXR.Player;
 using RepoXR.UI;
 using UnityEngine;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.PostProcessing;
 
 namespace RepoXR.Managers;
 
@@ -24,6 +25,8 @@ public class VRSession : MonoBehaviour
     public VRPlayer Player { get; private set; }
     public GameHud HUD { get; private set; }
     public FocusSphere FocusSphere { get; private set; }
+
+    private PostProcessLayer topCameraPostProcess;
     
     private void Awake()
     {
@@ -53,6 +56,7 @@ public class VRSession : MonoBehaviour
         var topCamera = MainCamera.transform.Find("Camera Top").GetComponent<Camera>();
         topCamera.depth = 1;
         topCamera.targetTexture = null;
+        topCameraPostProcess = topCamera.GetComponent<PostProcessLayer>();
         
         // Initialize VR Player
         Player = PlayerController.instance.gameObject.AddComponent<VRPlayer>();
@@ -65,5 +69,12 @@ public class VRSession : MonoBehaviour
 
         // Initialize Focus Sphere
         FocusSphere = Instantiate(AssetCollection.FocusSphere, MainCamera.transform.parent).GetComponent<FocusSphere>();
+        
+        UpdateTopCameraPostProcess();
+    }
+
+    public void UpdateTopCameraPostProcess()
+    {
+        topCameraPostProcess.enabled = !Plugin.Config.SimplifiedGraphics.Value;
     }
 }

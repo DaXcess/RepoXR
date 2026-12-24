@@ -46,17 +46,16 @@ internal static class PlayerNamePrefixPatches
             if (!HostIsInVR(lobby))
             {
                 Logger.LogWarning("Host does not have the VR mod, some features may not work in this lobby");
-                MenuManager.instance.PagePopUp("Host missing VR mod", Color.yellow,
-                    "The host does not appear to have the VR mod installed.\n\nSome VR features may not work, or have degraded functionality.",
-                    "It is what it is",
-                    true);
+
+                MenuManager.instance.PagePopUp(Utils.Ls("POPUP.MISSING_MOD.HEADER"), Color.yellow,
+                    Utils.Ls("POPUP.MISSING_MOD.BODY"), Utils.Ls("POPUP.MISSING_MOD.BUTTON"), true);
             }
 
             yield break;
 
             static bool HostIsInVR(MenuPageLobby lobby) => lobby.lobbyPlayers.Any(player =>
-                player.photonView.Owner.IsMasterClient &&
-                player.photonView.Owner.CustomProperties.ContainsKey("VRPlayer"));
+                player.IsMasterClient &&
+                player.CustomProperties.ContainsKey("VRPlayer"));
         }
     }
 

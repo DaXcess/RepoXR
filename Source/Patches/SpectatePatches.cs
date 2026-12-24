@@ -144,7 +144,7 @@ internal static class SpectatePatches
         {
             case Config.TurnProviderOption.Snap:
                 var should = Mathf.Abs(value) > 0.75f;
-                var snapSize = Plugin.Config.SnapTurnSize.Value;
+                var snapSize = Plugin.Config.SnapTurnDegrees.Value;
 
                 if (!turnedLastInput && should)
                     if (value > 0)
@@ -157,10 +157,10 @@ internal static class SpectatePatches
                 break;
             
             case Config.TurnProviderOption.Smooth:
-                if (!Plugin.Config.AnalogSmoothTurn.Value)
+                if (Plugin.Config.NormalizeSmoothTurn.Value)
                     value = value == 0 ? 0 : Math.Sign(value);
 
-                spectateTurnAmount += 180 * Time.deltaTime * Plugin.Config.SmoothTurnSpeedModifier.Value * value;
+                spectateTurnAmount += 180 * Time.deltaTime * Plugin.Config.SmoothTurnSpeed.Value * value;
                 break;
 
             case Config.TurnProviderOption.Disabled:
@@ -181,7 +181,7 @@ internal static class SpectatePatches
         {
             case Config.TurnProviderOption.Snap:
                 var should = Mathf.Abs(value) > 0.75f;
-                var snapSize = Plugin.Config.SnapTurnSize.Value;
+                var snapSize = Plugin.Config.SnapTurnDegrees.Value;
 
                 if (!turnedLastInput && should)
                     if (value > 0)
@@ -194,10 +194,10 @@ internal static class SpectatePatches
                 break;
 
             case Config.TurnProviderOption.Smooth:
-                if (!Plugin.Config.AnalogSmoothTurn.Value)
+                if (Plugin.Config.NormalizeSmoothTurn.Value)
                     value = value == 0 ? 0 : Math.Sign(value);
 
-                VRCameraAim.instance.TurnAimNow(180 * Time.deltaTime * Plugin.Config.SmoothTurnSpeedModifier.Value * value);
+                VRCameraAim.instance.TurnAimNow(180 * Time.deltaTime * Plugin.Config.SmoothTurnSpeed.Value * value);
                 break;
 
             case Config.TurnProviderOption.Disabled:

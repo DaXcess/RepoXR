@@ -11,6 +11,7 @@ using RepoXR.Networking;
 using Steamworks;
 using Unity.XR.CoreUtils;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace RepoXR;
 
@@ -45,45 +46,46 @@ internal static class Utils
         return builder.ToString();
     }
 
-    public static string GetControlSpriteString(string controlPath)
+    /// <summary>
+    /// Parse a Unity Input System control path into separate components (adapted for VR inputs)
+    /// </summary>
+    public static void ParseInputPath(string controlPath, out string? deviceToken, out string? deviceHand,
+        out string? control, out string? subControl)
     {
+        deviceToken = null;
+        deviceHand = null;
+        control = null;
+        subControl = null;
+
         if (string.IsNullOrEmpty(controlPath))
-            return "<b><u>NOT BOUND</u></b>";
+            return;
 
-        var path = Regex.Replace(controlPath.ToLowerInvariant(), @"<[^>]+>([^ ]+)", "$1");
-        var hand = path.Split('/')[0].TrimStart('{').TrimEnd('}');
-        controlPath = Regex.Replace(string.Join("/", path.Split('/').Skip(1)), @"{(.*)}", "$1");
+        var st = controlPath.IndexOf('<');
+        var en = controlPath.IndexOf('>');
 
-        var id = (hand, controlPath) switch
+        if (st >= 0 && en > st)
+            deviceToken = controlPath[(st + 1)..(en - st)].ToLowerInvariant();
+
+        controlPath = en >= 0 ? controlPath[(en + 1)..] : controlPath;
+
+        st = controlPath.IndexOf('{');
+        en = controlPath.IndexOf('}');
+
+        if (st >= 0 && en > st)
+            deviceHand = controlPath[(st + 1)..(en - st)].ToLowerInvariant();
+
+        controlPath = en >= 0 ? controlPath[(en + 1)..] : controlPath;
+        controlPath = controlPath.TrimStart('/');
+
+        var slash = controlPath.IndexOf('/');
+        if (slash >= 0)
         {
-            ("lefthand", "primary2daxis" or "thumbstick") => "leftStick",
-            ("lefthand", "primary2daxisclick" or "thumbstickclicked") => "leftStickClick",
-            ("lefthand", "primary2daxis/up" or "thumbstick/up") => "leftStickUp",
-            ("lefthand", "primary2daxis/down" or "thumbstick/down") => "leftStickDown",
-            ("lefthand", "primary2daxis/left" or "thumbstick/left") => "leftStickLeft",
-            ("lefthand", "primary2daxis/right" or "thumbstick/right") => "leftStickRight",
-            ("lefthand", "primarybutton" or "primarypressed") => "leftPrimaryButton",
-            ("lefthand", "secondarybutton" or "secondarypressed") => "leftSecondaryButton",
-            ("lefthand", "triggerbutton" or "trigger" or "triggerpressed") => "leftTrigger",
-            ("lefthand", "gripbutton" or "grip" or "grippressed") => "leftGrip",
+            control = controlPath[..slash].ToLowerInvariant().TrimStart('{').TrimEnd('}');
+            subControl = controlPath[(slash + 1)..].Trim('/').ToLowerInvariant();
+            return;
+        }
 
-            ("righthand", "primary2daxis" or "thumbstick") => "rightStick",
-            ("righthand", "primary2daxisclick" or "thumbstickclicked") => "rightStickClick",
-            ("righthand", "primary2daxis/up" or "thumbstick/up") => "rightStickUp",
-            ("righthand", "primary2daxis/down" or "thumbstick/down") => "rightStickDown",
-            ("righthand", "primary2daxis/left" or "thumbstick/left") => "rightStickLeft",
-            ("righthand", "primary2daxis/right" or "thumbstick/right") => "rightStickRight",
-            ("righthand", "primarybutton" or "primarypressed") => "rightPrimaryButton",
-            ("righthand", "secondarybutton" or "secondarypressed") => "rightSecondaryButton",
-            ("righthand", "triggerbutton" or "trigger" or "triggerpressed") => "rightTrigger",
-            ("righthand", "gripbutton" or "grip" or "grippressed") => "rightGrip",
-
-            (_, "menu" or "menubutton" or "menupressed") => "menuButton",
-
-            _ => "unknown"
-        };
-
-        return $"""<sprite name="{id}">""";
+        control = controlPath.ToLowerInvariant().TrimStart('{').TrimEnd('}');
     }
 
     public static bool GetControlHand(string controlPath, out HapticManager.Hand hand)
@@ -178,10 +180,33 @@ internal static class Utils
         return @string.EndsWith(suffix) ? @string[..^suffix.Length] : @string;
     }
 
+    public static Camera? FindSceneMainCamera(Scene currentScene)
+    {
+        return currentScene.GetRootGameObjects().SelectMany(obj => obj.GetComponentsInChildren<Camera>())
+            .FirstOrDefault(camera => camera.CompareTag("MainCamera"));
+    }
+
+    public static GameObject? FindSceneObject(Scene currentScene, string objectPath)
+    {
+        var components = objectPath.Split('/');
+        var root = components[0];
+        var children = components.Skip(1);
+
+        var rootObject = currentScene.GetRootGameObjects().FirstOrDefault(obj => obj.name == root);
+
+        return rootObject == null ? null : rootObject.transform.Find(string.Join("/", children)).gameObject;
+    }
+
     /// <summary>
-    /// Resolve a translation key to it's localized value
+    /// Resolve a translation key to its localized value
     /// </summary>
     public static LocalizedAsset L(string name) => AssetCollection.GetLocalizedAsset(name).WaitForCompletion();
+
+    /// <summary>
+    /// Resolve a translation key to its localized string value
+    /// </summary>
+    public static string Ls(string name) =>
+        AssetCollection.GetLocalizedAsset(name).WaitForCompletion()?.GetLocalizedString() ?? name;
 
     public class WaitUntilTimeout(Func<bool> predicate, float timeout) : CustomYieldInstruction
     {

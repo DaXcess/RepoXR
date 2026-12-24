@@ -324,7 +324,15 @@ internal static class OpenXR
                 return false;
             }
 
-            // Cannot override runtime if high integrity: https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/main/src/common/platform_utils.hpp#L317
+            if (Native.IsWindowsEmulated())
+            {
+                Logger.LogWarning(
+                    "Running under Wine, only the OpenXR runtime provided to Wine/Proton will be available.");
+
+                return InitializeXR(null);
+            }
+
+            // Cannot override runtime if high integrity: https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/src/common/platform_utils.hpp#L318
             if (Native.IsHighIntegrityLevel())
             {
                 Logger.LogWarning(

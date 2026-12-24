@@ -1,4 +1,5 @@
-﻿using RepoXR.Input;
+﻿using RepoXR.Assets;
+using RepoXR.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -23,7 +24,8 @@ public class PauseUI : MonoBehaviour
     {
         instance = this;
         camera = Camera.main!.transform;
-        interactor = camera.transform.parent.gameObject.AddComponent<XRRayInteractorManager>();
+        interactor = Instantiate(AssetCollection.VRRayInteractorManager, camera.transform.parent)
+            .GetComponent<XRRayInteractorManager>();
         interactor.SetVisible(false);
 
         var box = FindAnyObjectByType<MenuSelectionBoxTop>();

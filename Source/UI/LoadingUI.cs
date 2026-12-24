@@ -15,14 +15,15 @@ public class LoadingUI : MonoBehaviour
     private void Awake()
     {
         instance = this;
-        camera = Camera.main!.transform;
+        camera = Utils.FindSceneMainCamera(gameObject.scene)!.transform;
 
         RestorePosition();
     }
 
     private void OnDestroy()
     {
-        instance = null!;
+        if (this == instance)
+            instance = null!;
     }
 
     private IEnumerator Start()

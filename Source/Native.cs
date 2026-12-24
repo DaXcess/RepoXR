@@ -35,7 +35,10 @@ internal static class Native
     private static extern IntPtr GetForegroundWindow();
 
     [DllImport("kernel32.dll", CharSet = CharSet.Auto)]
-    public static extern IntPtr GetModuleHandle(string lpModuleName);
+    private static extern IntPtr GetModuleHandle(string lpModuleName);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetProcAddress(IntPtr hModule, [MarshalAs(UnmanagedType.LPStr)] string lpProcName);
 
     [DllImport("user32.dll")]
     private static extern void AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
@@ -117,7 +120,7 @@ internal static class Native
         return true;
     }
 
-    public static unsafe bool IsHighIntegrityLevel()
+    public static bool IsHighIntegrityLevel()
     {
         var hToken = IntPtr.Zero;
 
@@ -177,6 +180,15 @@ internal static class Native
         AttachThreadInput(foregroundPid, currentThreadId, true);
         BringWindowToTop(targetWindow);
         AttachThreadInput(foregroundPid, currentThreadId, false);
+    }
+
+    public static bool IsWindowsEmulated()
+    {
+        var ntdll = GetModuleHandle("ntdll.dll");
+        if (ntdll == IntPtr.Zero)
+            throw new DllNotFoundException("How did we get here?");
+
+        return GetProcAddress(ntdll, "wine_get_version") != IntPtr.Zero;
     }
 
     private static string GetWindowText(IntPtr hWnd)

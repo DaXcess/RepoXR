@@ -1,0 +1,34 @@
+﻿name: pr-guard
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, synchronize]
+    branches: [main]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  check-target:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify target branch
+        if: github.event.pull_request.head.repo.full_name != github.repository && github.event.pull_request.head.ref == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          MARKER="<!-- pr-guard-comment -->"
+          cat > body.md <<EOF
+          <!-- pr-guard-comment -->
+          # ❌ Pull Request Blocked
+          Pull requests from external contributors cannot target the `main` branch, and must target the `dev` branch instead. Please update your pull request to target the \`dev\` branch instead.
+          EOF
+          
+          CID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n1)
+          if [ -z "$CID" ]; then
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@body.md
+          fi
+          
+          exit 1

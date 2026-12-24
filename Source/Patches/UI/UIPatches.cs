@@ -60,20 +60,12 @@ internal static class UIPatches
         if (XRRayInteractorManager.Instance is not { } manager)
             return true;
 
-        var (interactor, _) = manager.GetActiveInteractor();
-        if (!interactor.TryGetCurrentUIRaycastResult(out var result))
-        {
-            __result = false;
-            return false;
-        }
+        if (manager.ActiveInteractor.TryGetCurrentUIRaycastResult(out var result) &&
+            result.gameObject.GetComponentInParent<Canvas>() ==
+            rectTransform.GetComponentInParent<Canvas>()) return true;
 
-        if (result.gameObject.GetComponentInParent<Canvas>() != rectTransform.GetComponentInParent<Canvas>())
-        {
-            __result = false;
-            return false;
-        }
-
-        return true;
+        __result = false;
+        return false;
     }
 
     /// <summary>
@@ -103,22 +95,37 @@ internal static class UIPatches
                 new CodeMatch(OpCodes.Call,
                     Method(typeof(RectTransformUtility), nameof(RectTransformUtility.RectangleContainsScreenPoint),
                         [typeof(RectTransform), typeof(Vector2), typeof(Camera)])))
-            .SetOperandAndAdvance(((Func<RectTransform, Vector2, Camera, bool>)RectangleContainsCanvasPoint).Method)
-            // Remove lossy scale multiplication
-            .MatchForward(false, new CodeMatch(OpCodes.Callvirt, PropertyGetter(typeof(Transform), nameof(Transform.lossyScale)))) // width
-            .Advance(-1)
-            .RemoveInstructions(3)
-            .Insert(new CodeInstruction(OpCodes.Ldc_R4, 1.0f))
-            .MatchForward(false, new CodeMatch(OpCodes.Callvirt, PropertyGetter(typeof(Transform), nameof(Transform.lossyScale)))) // height
-            .Advance(-1)
-            .RemoveInstructions(3)
-            .Insert(new CodeInstruction(OpCodes.Ldc_R4, 1.0f))
-            // Prevent some world check from failing when rotated by 180 degrees
-            .SearchBack(instr => instr.opcode == OpCodes.Brfalse)
-            .SetOpcodeAndAdvance(OpCodes.Br)
-            .Advance(-1) // pop bool from stack before branch
-            .Insert(new CodeInstruction(OpCodes.Pop))
+            .SetOperandAndAdvance(((Delegate)RectangleContainsCanvasPoint).Method)
+            // Replace lossy scale multiplication
+            .MatchForward(false,
+                new CodeMatch(OpCodes.Call,
+                    Method(typeof(SemiFunc), nameof(SemiFunc.UIGetRectTransformPositionOnScreen))))
+            .Advance(1)
+            .RemoveInstructions(51)
+            .InsertAndAdvance(
+                new CodeInstruction(OpCodes.Ldarg_1), // rectTransform
+                new CodeInstruction(OpCodes.Ldarg_3), // xPadding
+                new CodeInstruction(OpCodes.Ldarg_S, (byte)4), // yPadding
+                new CodeInstruction(OpCodes.Ldloca_S, (byte)3), // xMin
+                new CodeInstruction(OpCodes.Ldloca_S, (byte)4), // xMax
+                new CodeInstruction(OpCodes.Ldloca_S, (byte)5), // yMin
+                new CodeInstruction(OpCodes.Ldloca_S, (byte)6), // yMax
+                new CodeInstruction(OpCodes.Call, ((Delegate)CalculateBounds).Method)
+            )
             .InstructionEnumeration();
+
+        static void CalculateBounds(Vector2 vector, RectTransform rectTransform, float xPadding, float yPadding, out float xMin,
+            out float xMax, out float yMin, out float yMax)
+        {
+            var canvas = rectTransform.GetComponentInParent<Canvas>().transform;
+            var scale = new Vector2(rectTransform.lossyScale.x / canvas.lossyScale.x,
+                rectTransform.lossyScale.y / canvas.lossyScale.y);
+
+            xMin = vector.x - xPadding;
+            xMax = vector.x + rectTransform.rect.width * scale.x + xPadding;
+            yMin = vector.y - yPadding;
+            yMax = vector.y + rectTransform.rect.height * scale.y + yPadding;
+        }
 
         static bool RectangleContainsCanvasPoint(RectTransform viewport, Vector2 localPos, Camera _unused)
         {
@@ -155,7 +162,8 @@ internal static class UIPatches
     /// <summary>
     /// Detect UI hits using VR pointers instead of mouse cursor
     /// </summary>
-    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.UIMouseGetLocalPositionWithinRectTransform))]
+    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.UIMouseGetLocalPositionWithinRectTransform), typeof(RectTransform),
+        typeof(Vector2))]
     [HarmonyPrefix]
     private static bool UIMouseGetLocalPositionWithinRectTransformPatch(RectTransform rectTransform,
         ref Vector2 __result)
@@ -291,26 +299,6 @@ internal static class UIPatches
     }
 
     /// <summary>
-    /// Detect if a save menu element is pressed
-    /// </summary>
-    [HarmonyPatch(typeof(MenuElementSaveFile), nameof(MenuElementSaveFile.Update))]
-    [HarmonyPostfix]
-    private static void OnSaveFilePressed(MenuElementSaveFile __instance)
-    {
-        var manager = XRRayInteractorManager.Instance;
-
-        if (!__instance.menuElementHover.isHovering || manager == null || SemiFunc.InputDown(InputKey.Confirm) ||
-            SemiFunc.InputDown(InputKey.Grab))
-            return;
-
-        if (!manager.GetTriggerDown())
-            return;
-
-        MenuManager.instance.MenuEffectClick(MenuManager.MenuClickEffectType.Confirm);
-        __instance.parentPageSaves.SaveFileSelected(__instance.saveFileName, __instance.saveFileBackups);
-    }
-
-    /// <summary>
     /// Also hide the custom camera tumble UI (if used)
     /// </summary>
     [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.UIHideTumble))]
@@ -376,5 +364,18 @@ internal static class UIPatches
     private static bool KeybindSuppressError(MenuKeybind __instance)
     {
         return __instance.menuBigButton != null;
+    }
+
+    /// <summary>
+    /// Remove horizontal button padding as in VR we are much more precise due to the lack of a fisheye lens effect
+    /// </summary>
+    [HarmonyPatch(typeof(MenuButton), nameof(MenuButton.RegisterHover))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> RemoveButtonPadding(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)10))
+            .SetOperandAndAdvance(0)
+            .InstructionEnumeration();
     }
 }

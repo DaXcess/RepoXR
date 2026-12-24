@@ -1,0 +1,38 @@
+﻿name: Build PR
+
+on:
+  pull_request:
+    branches: ["dev"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      configuration: Debug
+      version-suffix: pr-${{ github.event.pull_request.number }}-build-${{ github.run_number }}
+
+  meta:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+          NAME: ${{ needs.build.outputs.artifact-name }}
+          ID: ${{ needs.build.outputs.artifact-id }}
+        run: |
+          mkdir meta
+          echo "$PR" > meta/pr
+          echo "$NAME" > meta/name
+          echo "$ID" > meta/id
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pr-meta
+          path: meta/

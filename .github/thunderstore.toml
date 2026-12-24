@@ -1,0 +1,13 @@
+﻿[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "DaXcess"
+name = "RepoXR"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["repo"]
+
+[publish.categories]
+repo = ["clientside", "misc", "mods"]

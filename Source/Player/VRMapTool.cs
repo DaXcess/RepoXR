@@ -42,8 +42,11 @@ public class VRMapTool : MonoBehaviour
         tool.transform.parent.localRotation = Quaternion.identity;
 
         var vrTool = tool.gameObject.AddComponent<VRMapTool>();
-        vrTool.renderers = tool.VisualTransform.GetComponentsInChildren<MeshRenderer>()
-            .Where(r => r.shadowCastingMode == ShadowCastingMode.On).ToArray();
+        vrTool.renderers =
+        [
+            .. tool.VisualTransform.GetComponentsInChildren<MeshRenderer>()
+                .Where(r => r.shadowCastingMode == ShadowCastingMode.On)
+        ];
     }
 
     private void Awake()

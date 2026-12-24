@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <Description>Collecting Valuables in VR</Description>
-        <Version>1.3.0</Version>
+        <VersionPrefix>1.3.0</VersionPrefix>
         <Authors>DaXcess</Authors>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <LangVersion>latest</LangVersion>
@@ -19,16 +19,16 @@
     </PropertyGroup>
     
     <PropertyGroup>
-        <USE_TESTER>false</USE_TESTER>
+        <UseTester>false</UseTester>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
         <DebugType>embedded</DebugType>
-        <NoWarn>1701;1702;8618</NoWarn>
+        <NoWarn>1701;1702;8618;0649</NoWarn>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
-      <NoWarn>1701;1702;8618</NoWarn>
+      <NoWarn>1701;1702;8618;0649</NoWarn>
       <DebugSymbols>true</DebugSymbols>
       <DebugType>portable</DebugType>
     </PropertyGroup>
@@ -51,17 +51,18 @@
         <PackageReference Include="Unity.XR.LegacyInputHelpers" Version="2.1.13" />
         <PackageReference Include="Unity.XR.Management" Version="4.5.4" />
         <PackageReference Include="Unity.XR.OpenXR" Version="1.16.1" />
-        <PackageReference Include="UnityEngine.Modules" Version="6000.3.16" IncludeAssets="compile" />
+        <PackageReference Include="UnityEngine.Modules" Version="6000.3.28" IncludeAssets="compile" />
         <PackageReference Include="UnityEngine.UI" Version="1.0.0" />
+        <PackageReference Include="Valve.OpenXR.Utils" Version="1.1.0" />
     </ItemGroup>
     
     <!-- R.E.P.O. main game assembly for normal users -->
-    <ItemGroup Condition="'$(USE_TESTER)' == 'false'">
-        <PackageReference Include="REPO" Version="0.4.4" />
+    <ItemGroup Condition="'$(UseTester)' == 'false'">
+        <PackageReference Include="REPO" Version="0.5.4" />
     </ItemGroup>
     
     <!-- R.E.P.O. tester game assemblies for testers -->
-    <ItemGroup Condition="'$(USE_TESTER)' == 'true'">
+    <ItemGroup Condition="'$(UseTester)' == 'true'">
         <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.5.0-beta.2">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -88,4 +89,26 @@
     <ItemGroup>
       <EmbeddedResource Remove="Preload\**" />
     </ItemGroup>
+
+    <Target Name="AddGeneratedFile" BeforeTargets="BeforeCompile;CoreCompile" Inputs="$(MSBuildAllProjects);$(Version)" Outputs="$(IntermediateOutputPath)VersionInfo.cs">
+        <PropertyGroup>
+            <VersionSuffix Condition="'$(VersionSuffix)' == '' And '$(Configuration)' == 'Debug'">dev</VersionSuffix>
+            <GenVersionSuffix Condition="'$(VersionSuffix)' != ''">-$(VersionSuffix)</GenVersionSuffix>
+            <GeneratedText><![CDATA[
+namespace $(RootNamespace)%3B
+
+internal static class VersionInfo
+{
+    public const string VERSION_FULL = "$(Version)$(GenVersionSuffix)"%3B
+    public const string VERSION = "$(Version)"%3B
+}
+            ]]></GeneratedText>
+            <GeneratedFilePath>$(IntermediateOutputPath)VersionInfo.cs</GeneratedFilePath>
+        </PropertyGroup>
+        <ItemGroup>
+            <Compile Include="$(GeneratedFilePath)" />
+            <FileWrites Include="$(GeneratedFilePath)" />
+        </ItemGroup>
+        <WriteLinesToFile Lines="$(GeneratedText)" File="$(GeneratedFilePath)" WriteOnlyWhenDifferent="true" Overwrite="true" />
+    </Target>
 </Project>

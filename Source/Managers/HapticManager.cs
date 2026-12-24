@@ -78,6 +78,9 @@ public class HapticManager : MonoBehaviour
                 })
             ];
 
+        // Apply haptic feedback strength
+        amplitude *= Plugin.Config.HapticStrength.Value;
+
         devices.Do(device =>
         {
             if (device.isValid && device.TryGetHapticCapabilities(out var capabilities) && capabilities.supportsImpulse)

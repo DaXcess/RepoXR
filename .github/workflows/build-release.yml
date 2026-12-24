@@ -1,0 +1,107 @@
+name: Build Release
+
+on:
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      configuration: Release
+      sign: true
+      upload-symbols: true
+    secrets:
+      GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+
+  preflight:
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check release state
+        id: check
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::notice::v$VERSION is already released, skipping deployment"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ./.github/scripts/changelog.sh "$VERSION" > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md missing entry for version $VERSION"
+            exit 1
+          fi
+
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [build, preflight]
+    if: needs.preflight.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      TCLI_AUTH_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact-name }}
+          skip-decompress: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: RepoXR.pdb
+          path: symbols
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0"
+
+      - name: Install TCLI
+        run: dotnet tool install -g tcli
+
+      - name: Create GitHub release
+        run: |
+          ./.github/scripts/changelog.sh "$VERSION" > notes.md
+
+          gh release create "v$VERSION" \
+            "RepoXR-$VERSION.zip" \
+            symbols/RepoXR.pdb \
+            --title "v$VERSION" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
+
+      - name: Publish to Thunderstore
+        run: |
+          tcli publish \
+            --config-path .github/thunderstore.toml \
+            --file "RepoXR-$VERSION.zip"
+
+      - name: Publish to NuGet
+        continue-on-error: true
+        run: |
+          dotnet pack -c Release
+          dotnet nuget push bin/Release/*.nupkg --api-key "$NUGET_TOKEN" --source https://nuget.daxcess.io/v3/index.json
+        env:
+          NUGET_TOKEN: ${{ secrets.NUGET_TOKEN }}

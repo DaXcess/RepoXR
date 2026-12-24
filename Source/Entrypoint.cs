@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using System;
+using HarmonyLib;
 using RepoXR.Assets;
 using RepoXR.Input;
 using RepoXR.Managers;
@@ -8,7 +9,9 @@ using RepoXR.Player.Camera;
 using RepoXR.UI;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace RepoXR;
 
@@ -18,15 +21,15 @@ internal static class Entrypoint
     /// <summary>
     /// The default setup for VR for every scene
     /// </summary>
-    internal static void SetupDefaultSceneVR()
+    internal static void SetupDefaultSceneVR(Scene scene)
     {
         // We grab all these references manually as most of the instances aren't set yet
         // Since most of them run in the "Start" lifetime function
 
         // Disable blocking UI
-        GameObject.Find("UI/UI/Canvas").GetComponent<Canvas>().enabled = false;
+        Utils.FindSceneObject(scene, "UI/UI/Canvas")?.GetComponent<Canvas>().enabled = false;
 
-        var canvas = GameObject.Find("UI/HUD/HUD Canvas").transform;
+        var canvas = Utils.FindSceneObject(scene, "UI/HUD/HUD Canvas")!.transform;
         var fade = canvas.Find("Fade");
         var video = canvas.Find("Render Texture Video");
         var loading = canvas.Find("Loading");
@@ -36,7 +39,10 @@ internal static class Entrypoint
 
         // The overlay camera is always in the same position in the hierarchy, in every scene
         var overlayCamera = canvas.parent.Find("Camera Overlay").GetComponent<Camera>();
-        var mainCamera = Camera.main!;
+        var mainCamera = Utils.FindSceneMainCamera(scene);
+
+        if (mainCamera == null)
+            throw new Exception("Could not find scene main camera");
 
         // Add tracking to camera
         mainCamera.gameObject.AddComponent<VRCameraTracker>();
@@ -51,6 +57,8 @@ internal static class Entrypoint
         overlayCamera.clearFlags = CameraClearFlags.Depth;
         overlayCamera.targetTexture = null;
         overlayCamera.nearClipPlane = 0.01f;
+        overlayCamera.allowHDR = false;
+        overlayCamera.allowMSAA = false;
 
         // Disable post-processing layer on UI camera (it's sort of broken)
         Object.Destroy(overlayCamera.GetComponent<PostProcessLayer>());
@@ -63,6 +71,9 @@ internal static class Entrypoint
         overlayCanvas.renderMode = RenderMode.ScreenSpaceCamera;
         overlayCanvas.worldCamera = overlayCamera;
         overlayCanvas.sortingOrder = 5; // Put a little higher up the order so it renders on top
+
+        // Force move overlay canvas into new scene
+        SceneManager.MoveGameObjectToScene(overlayCanvas.gameObject, scene);
 
         fade.SetParent(overlayCanvas.transform, false);
         video.SetParent(overlayCanvas.transform, false);
@@ -84,9 +95,12 @@ internal static class Entrypoint
         loadingCanvas.transform.localPosition = Vector3.zero;
         loadingCanvas.transform.localEulerAngles = Vector3.zero;
         loadingCanvas.transform.localScale = Vector3.one * 0.01f;
-        loadingCanvas.transform.SetParent(Camera.main!.transform.parent, false);
+        loadingCanvas.transform.SetParent(mainCamera.transform.parent, false);
         loadingCanvas.gameObject.AddComponent<UI.LoadingUI>();
         loadingCanvas.GetComponent<RectTransform>().sizeDelta = new Vector2(720, 400); // For masking
+
+        if (loadingCanvas.transform.parent == null)
+            SceneManager.MoveGameObjectToScene(loadingCanvas.gameObject, scene);
 
         loading.SetParent(loadingCanvas.transform, false);
 
@@ -125,14 +139,17 @@ internal static class Entrypoint
         splash.SetAsFirstSibling(); // Prevent obscuring the loading UI
 
         // Create custom camera (if enabled)
-        if (Plugin.Config.CustomCamera.Value)
-            Object.Instantiate(AssetCollection.CustomCamera, Camera.main.transform.parent);
+        if (Plugin.Config.SpectatorCamera.Value)
+            Object.Instantiate(AssetCollection.CustomCamera, mainCamera.transform.parent);
 
         // Create haptic feedback manager
         new GameObject("Haptic Manager").AddComponent<HapticManager>();
 
         // Create persistent data manager
         new GameObject("Data Manager").AddComponent<DataManager>();
+
+        // Unity likes to disable actions for some reason
+        AssetCollection.DefaultXRActions.Enable();
     }
 
     /// <summary>
@@ -201,10 +218,10 @@ internal static class UniversalEntrypoint
 {
     private static bool hasShownErrorMessage;
     
-    public static void OnSceneLoad(string _)
+    public static void OnSceneLoad(Scene scene, LoadSceneMode mode)
     {
         if (Plugin.Flags.HasFlag(Flags.VR))
-            Entrypoint.SetupDefaultSceneVR();
+            Entrypoint.SetupDefaultSceneVR(scene);
 
         SetupDefaultSceneUniversal();
     }
@@ -222,7 +239,7 @@ internal static class UniversalEntrypoint
         ShowEarlyAccessWarning();
 #endif
     }
-    
+
     private static void ShowVRFailedWarning()
     {
         if (!Plugin.Flags.HasFlag(Flags.StartupFailed) ||
@@ -230,10 +247,8 @@ internal static class UniversalEntrypoint
             return;
 
         hasShownErrorMessage = true;
-        MenuManager.instance.PagePopUpScheduled("VR Startup Failed", Color.red,
-            "RepoXR tried to launch the game in VR, however an error occured during initialization.\n\nYou will still be able to play the game and make use of this mod's features, however you will not be in VR.\n\nYou can disable VR in the settings if you want to suppress this error in the future.",
-            "Alright fam",
-            true);
+        MenuManager.instance.PagePopUpScheduled(Utils.Ls("POPUP.STARTUP_FAIL.HEADER"), Color.red,
+            Utils.Ls("POPUP.STARTUP_FAIL.BODY"), Utils.Ls("POPUP.STARTUP_FAIL.BUTTON"), true);
     }
 
 #if DEBUG
@@ -241,14 +256,13 @@ internal static class UniversalEntrypoint
 
     private static void ShowEarlyAccessWarning()
     {
-        if (earlyAccessWarningShown || !VRSession.InVR || Plugin.GameDebugBuild)
+        if (earlyAccessWarningShown || !VRSession.InVR ||
+            RunManager.instance.levelCurrent != RunManager.instance.levelMainMenu)
             return;
 
         earlyAccessWarningShown = true;
-        MenuManager.instance.PagePopUpScheduled("VR Development Build", Color.red,
-            "You are using a development build of RepoXR. This build is not finished and might contain bugs or other unforeseen \"features\".\n\nEnter with caution.",
-            "Let me play!",
-            true);
+        MenuManager.instance.PagePopUpScheduled(Utils.Ls("POPUP.DEV_BUILD.HEADER"), Color.red,
+            Utils.Ls("POPUP.DEV_BUILD.BODY"), Utils.Ls("POPUP.DEV_BUILD.BUTTON"), true);
     }
 #endif
 }
