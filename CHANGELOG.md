@@ -6,6 +6,7 @@
 - Added an option for changing object rotation sensitivity
 - Added an option for controlling the haptic feedback strength
 - Added an option to disable some post-processing effects for better performance
+- Added Spanish translations (by @_boniato)
 
 **Changes**:
 - Improved performance by changing some camera settings

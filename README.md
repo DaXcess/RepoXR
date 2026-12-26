@@ -45,3 +45,13 @@ To install the mod from the source code, you will first have to compile the mod.
 Next up you'll need to grab a copy of a previous release of RepoXR either from [Releases](https://github.com/DaXcess/RepoXR/releases) or from [Thunderstore](https://thunderstore.io/c/repo/p/DaXcess/RepoXR) (manual download). Extract this zip file and replace the `RepoXR.dll` and/or the `RepoXR.Preload.dll` files with the new files that you obtained after following the guide in [COMPILING.md](COMPILING.md).
 
 You can *also* manually build the required plugins, asset bundles and addressables by cloning the [RepoXR-Unity](https://github.com/DaXcess/RepoXR-Unity) and performing the necessary steps (which I am not planning on documenting).
+
+# Credits
+
+RepoXR makes use of [Input Prompts by Kenney](https://kenney-assets.itch.io/input-prompts) for displaying controller bindings.
+
+**Localization credits**:
+
+- German by @.spraty
+- Russian by @nekikomori\_
+- Spanish by @\_boniato
