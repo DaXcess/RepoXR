@@ -35,7 +35,7 @@ jobs:
       SUFFIX: ${{ inputs.version-suffix }}
     outputs:
       version: ${{ steps.vars.outputs.version }}
-      artifact-name: RepoXR-${{ steps.vars.outputs.version }}
+      artifact-name: RepoXR-${{ steps.vars.outputs.version }}-${{ steps.vars.outputs.sha_short }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
 
     steps:
@@ -58,6 +58,7 @@ jobs:
         run: |
           echo "prefix=$(dotnet msbuild RepoXR.csproj -getProperty:Version)" >> "$GITHUB_OUTPUT"
           echo "version=$(dotnet msbuild RepoXR.csproj -getProperty:Version -p:VersionSuffix="$SUFFIX")" >> "$GITHUB_OUTPUT"
+          echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Build app
         run: dotnet build -c "$CONFIG" --no-restore -p:VersionSuffix="$SUFFIX"
@@ -94,7 +95,7 @@ jobs:
         id: upload
         uses: actions/upload-artifact@v7
         with:
-          name: RepoXR-${{ steps.vars.outputs.version }}
+          name: RepoXR-${{ steps.vars.outputs.version }}-${{ steps.vars.outputs.sha_short }}
           path: ./package
 
       - name: Upload symbols artifact
