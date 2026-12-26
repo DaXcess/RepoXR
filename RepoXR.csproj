@@ -99,8 +99,8 @@ namespace $(RootNamespace)%3B
 
 internal static class VersionInfo
 {
-    public const string VERSION_FULL = "$(Version)$(GenVersionSuffix)"%3B
-    public const string VERSION = "$(Version)"%3B
+    public const string VERSION_FULL = "$(VersionPrefix)$(GenVersionSuffix)"%3B
+    public const string VERSION = "$(VersionPrefix)"%3B
 }
             ]]></GeneratedText>
             <GeneratedFilePath>$(IntermediateOutputPath)VersionInfo.cs</GeneratedFilePath>
