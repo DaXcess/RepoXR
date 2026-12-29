@@ -38,9 +38,11 @@ internal static class InputPatches
         {
             var binding = AssetCollection.RemappableControls.additionalBindings[i];
 
-            __instance.tagDictionary.Add($"[{binding.action.name}]", (InputKey)(i + offset));
             InputGlyphs.tagDictionary.Add($"[{binding.action.name}]", [(InputKey)(i + offset)]);
         }
+
+        // Manually add the tag for the menu key
+        InputGlyphs.tagDictionary.Add("[menu]", [InputKey.Menu]);
     }
 
     [HarmonyPatch(typeof(InputManager), nameof(InputManager.GetAction))]
@@ -157,9 +159,6 @@ internal static class InputPatches
                 or InputKey.Inventory3 or InputKey.Interact when __instance.disableMovementTimer > 0:
                 return true;
 
-            // Do not allow pause menu during loading
-            case InputKey.Menu when LoadingUI.instance.isActiveAndEnabled:
-
             // Do not allow to swap spectated player if chatting or in a menu
             case InputKey.SpectateNext or InputKey.SpectatePrevious
                 when ChatManager.instance.chatActive || MenuManager.instance.currentMenuPage:
@@ -229,7 +228,7 @@ internal static class InputPatches
     [HarmonyPatch(typeof(InputManager), nameof(InputManager.GetActiveBindingIndex), typeof(InputAction),
         typeof(InputDeviceType))]
     [HarmonyPrefix]
-    private static bool AbsajhdbasPatch(InputManager __instance, InputAction action, ref int __result)
+    private static bool InputBindingVRSchemeIndex(InputManager __instance, InputAction action, ref int __result)
     {
         if (VRInputSystem.Instance is not { } inputSystem)
             return true;

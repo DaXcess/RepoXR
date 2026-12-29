@@ -1,7 +1,11 @@
-﻿using HarmonyLib;
-using RepoXR.Assets;
+﻿using System;
+using System.Collections.Generic;
+using System.Reflection.Emit;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
+using static HarmonyLib.AccessTools;
+using Object = UnityEngine.Object;
 
 namespace RepoXR.Patches.UI;
 
@@ -25,8 +29,6 @@ internal static class LoadingUIPatches
     [HarmonyPostfix]
     private static void StuckTextPatches(LoadingUI __instance)
     {
-        __instance.stuckText.spriteAsset = AssetCollection.TMPInputsSpriteAsset;
-
         var mask = new GameObject("Stuck Text Mask")
         {
             transform =
@@ -42,5 +44,41 @@ internal static class LoadingUIPatches
         maskTransform.sizeDelta = uiTransform.sizeDelta;
 
         __instance.stuckTransform.SetParent(maskTransform, false);
+    }
+
+    /// <summary>
+    /// Make the stuck text use the menu keybind instead of the back keybind
+    /// </summary>
+    [HarmonyPatch(typeof(LoadingUI), nameof(LoadingUI.StuckTextRefresh))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> StuckTextUseMenuKeybind(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchForward(false, new CodeMatch(OpCodes.Stloc_0))
+            .Advance(1)
+            .Insert(
+                new CodeInstruction(OpCodes.Ldloc_0),
+                new CodeInstruction(OpCodes.Ldstr, "[back]"),
+                new CodeInstruction(OpCodes.Ldstr, "[menu]"),
+                new CodeInstruction(OpCodes.Ldc_I4, (int)StringComparison.OrdinalIgnoreCase),
+                new CodeInstruction(OpCodes.Callvirt,
+                    Method(typeof(string), nameof(string.Replace),
+                        [typeof(string), typeof(string), typeof(StringComparison)])),
+                new CodeInstruction(OpCodes.Stloc_0)
+            )
+            .InstructionEnumeration();
+    }
+
+    /// <summary>
+    /// Change the skip loading keybind to the menu key instead of the back key
+    /// </summary>
+    [HarmonyPatch(typeof(NetworkManager), nameof(NetworkManager.Update))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> LoadingSkipKeybind(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)InputKey.Back))
+            .SetOperandAndAdvance((sbyte)InputKey.Menu)
+            .InstructionEnumeration();
     }
 }

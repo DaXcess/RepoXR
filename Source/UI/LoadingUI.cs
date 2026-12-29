@@ -35,6 +35,12 @@ public class LoadingUI : MonoBehaviour
         RestorePosition();
     }
 
+    private void Update()
+    {
+        if (global::LoadingUI.instance && global::LoadingUI.instance.isActiveAndEnabled)
+            GameDirector.instance.SetDisableEscMenu(0.5f);
+    }
+
     private void OnDisable()
     {
         lastLocalPosition = transform.localPosition;

@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Linq;
 using HarmonyLib;
-using RepoXR.Assets;
 using RepoXR.Input;
 using RepoXR.Managers;
 using RepoXR.Player.Camera;

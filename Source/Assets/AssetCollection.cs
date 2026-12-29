@@ -4,7 +4,6 @@ using System.Linq;
 using JetBrains.Annotations;
 using RepoXR.Data;
 using RepoXR.Input;
-using TMPro;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
@@ -43,10 +42,7 @@ internal static class AssetCollection
     public static InputActionAsset DefaultXRActions;
     public static InputActionAsset VRInputs;
 
-    public static Material DefaultLine;
     public static Material VideoOverlay;
-
-    public static TMP_SpriteAsset TMPInputsSpriteAsset;
 
     public static Sprite Logo;
 
@@ -113,11 +109,8 @@ internal static class AssetCollection
         DefaultXRActions = assetBundle.LoadAsset<InputActionAsset>("DefaultXRActions");
         VRInputs = assetBundle.LoadAsset<InputActionAsset>("VRInputs");
         
-        DefaultLine = assetBundle.LoadAsset<Material>("Default-Line");
         VideoOverlay = assetBundle.LoadAsset<Material>("Video Overlay");
         
-        TMPInputsSpriteAsset = assetBundle.LoadAsset<TMP_SpriteAsset>("TMPInputsSpriteAsset");
-
         Logo = assetBundle.LoadAsset<Sprite>("REPOXR_Splash_Logo");
         
         VignetteShader = assetBundle.LoadAsset<Shader>("VignetteVR");
