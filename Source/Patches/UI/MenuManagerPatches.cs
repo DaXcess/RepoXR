@@ -10,10 +10,15 @@ internal static class MenuManagerPatches
     /// </summary>
     [HarmonyPatch(typeof(MenuManager), nameof(MenuManager.StateOpen))]
     [HarmonyPrefix]
-    private static bool DisableUINavigation()
+    private static bool DisableUINavigation(MenuManager __instance)
     {
         // But also make sure we cannot move while in a menu
         PlayerController.instance.InputDisableTimer = 0.1f;
+
+        // And to reset our open state
+        if (!__instance.currentMenuPage)
+            __instance.StateSet(MenuManager.MenuState.Closed);
+
         return false;
     }
 }

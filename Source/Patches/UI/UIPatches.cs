@@ -299,6 +299,22 @@ internal static class UIPatches
     }
 
     /// <summary>
+    /// Prevent the vanilla controls page from running its wire setup code
+    /// </summary>
+    [HarmonyPatch(typeof(MenuPageSettingsControls), nameof(MenuPageSettingsControls.Start))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> DisableControlsPageWireSetup(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchForward(false,
+                new CodeMatch(OpCodes.Stfld,
+                    Field(typeof(MenuPageSettingsControls), nameof(MenuPageSettingsControls.menuPage))))
+            .Advance(1)
+            .RemoveInstructions(5)
+            .InstructionEnumeration();
+    }
+
+    /// <summary>
     /// Also hide the custom camera tumble UI (if used)
     /// </summary>
     [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.UIHideTumble))]

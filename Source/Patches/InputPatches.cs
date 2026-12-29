@@ -238,28 +238,6 @@ internal static class InputPatches
     }
 
     /// <summary>
-    /// Retrieve a sprite name given an <see cref="InputKey"/> instead of a control name
-    /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputDisplayGet))]
-    // [HarmonyPrefix]
-    private static bool InputDisplayGet(InputManager __instance, InputKey _inputKey, ref string __result)
-    {
-        var action = __instance.GetAction(_inputKey);
-        if (action == null)
-        {
-            __result = "Unassigned";
-
-            return false;
-        }
-
-        var index = action.GetBindingIndex(VRInputSystem.Instance.CurrentControlScheme);
-
-        __result = __instance.InputDisplayGetString(action, index);
-
-        return false;
-    }
-
-    /// <summary>
     /// Use our own <see cref="VRInputSystem.InputToggleGet"/> since we might have other bindings not present in the base game
     /// </summary>
     [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputToggleGet), typeof(InputKey))]
