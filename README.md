@@ -53,5 +53,5 @@ RepoXR makes use of [Input Prompts by Kenney](https://kenney-assets.itch.io/inpu
 **Localization credits**:
 
 - German by @.spraty
-- Russian by @nekikomori\_
+- Russian by @nekikomori\_ and @u2vr
 - Spanish by @\_boniato

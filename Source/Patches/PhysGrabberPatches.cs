@@ -187,9 +187,8 @@ internal static class PhysGrabberUniversalPatches
     }
 
     /// <summary>
-    /// Make our tumble climb follow our hand rotation instead of the camera rotation
+    /// Make tumble climb follow our hand rotation instead of the camera rotation
     /// </summary>
-    /// TODO: Looks like this code may only be ran on the local side, so we could potentially move this to the VR-only patches
     [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.GrabStateClimb))]
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> HandBasedTumbleClimbPatch(IEnumerable<CodeInstruction> instructions)
@@ -201,5 +200,42 @@ internal static class PhysGrabberUniversalPatches
                     Method(typeof(PlayerLocalCamera), nameof(PlayerLocalCamera.GetOverrideTransform))))
             .Set(OpCodes.Call, PlayerLocalCameraExtensions.GetHandOverrideTransformMethod)
             .InstructionEnumeration();
+    }
+
+    /// <summary>
+    /// Make tumble climb follow our hand rotation instead of the camera rotation
+    /// </summary>
+    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.ClimbPhysLogic))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> HandBasedTumbleClimbPhysPatch(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            // Replace camera transform with hand transform
+            .MatchForward(false,
+                new CodeMatch(OpCodes.Callvirt,
+                    Method(typeof(PlayerLocalCamera), nameof(PlayerLocalCamera.GetOverrideTransform))))
+            .Set(OpCodes.Call, PlayerLocalCameraExtensions.GetHandOverrideTransformMethod)
+            .InstructionEnumeration();
+    }
+
+    /// <summary>
+    /// Make tumble climb *properly* rotate with our hand rotation instead of position
+    /// </summary>
+    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.ClimbTargetUpdate))]
+    [HarmonyPrefix]
+    private static void HandBasedTumbleClimbTargetPatch(PhysGrabber __instance)
+    {
+        // Only perform these overrides on VR players
+        if (!__instance.playerAvatar.localCamera.GetHandOverrideTransform(out var hand))
+            return;
+
+        var distance =
+            Mathf.Max((__instance.playerAvatar.tumble.rb.worldCenterOfMass - __instance.grabClimbPos).magnitude, 0.01f);
+        var dir = -hand.forward;
+
+        var targetPos = __instance.grabClimbPos + dir.normalized * distance;
+
+        __instance.physGrabPointPullerPosition = targetPos;
+        __instance.physGrabPointPuller.position = targetPos;
     }
 }

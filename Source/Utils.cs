@@ -218,25 +218,44 @@ internal static class Utils
 
 public static class PlayerLocalCameraExtensions
 {
-    public static MethodInfo GetHandOverrideTransformMethod =>
-        AccessTools.Method(typeof(PlayerLocalCameraExtensions), nameof(GetHandOverrideTransform));
+    public static MethodInfo GetHandOverrideTransformMethod => AccessTools.Method(typeof(PlayerLocalCameraExtensions),
+        nameof(GetHandOverrideTransform), [typeof(PlayerLocalCamera)]);
 
-    public static Transform GetHandOverrideTransform(this PlayerLocalCamera camera)
+    extension(PlayerLocalCamera camera)
     {
-        // If overriden, always return the override transform
-        if (camera.GetOverrideActive())
-            return camera.playerAvatar.PlayerVisionTarget.VisionTransform;
+        public Transform GetHandOverrideTransform()
+        {
+            camera.GetHandOverrideTransform(out var transform);
+            return transform;
+        }
 
-        // If we are in VR and the camera is local, return our VR hand transform
-        if (VRSession.Instance is { } instance && camera.playerAvatar.isLocal)
-            return instance.Player.MainHand;
+        public bool GetHandOverrideTransform(out Transform transform)
+        {
+            // If overriden, always return the override transform
+            if (camera.GetOverrideActive())
+            {
+                transform = camera.playerAvatar.PlayerVisionTarget.VisionTransform;
+                return true;
+            }
 
-        // If the player is a VR player, return their VR hand transform
-        if (NetworkSystem.instance && NetworkSystem.instance.GetNetworkPlayer(camera.playerAvatar, out var player))
-            return player.PrimaryHand;
+            // If we are in VR and the camera is local, return our VR hand transform
+            if (VRSession.Instance is { } instance && camera.playerAvatar.isLocal)
+            {
+                transform = instance.Player.MainHand;
+                return true;
+            }
 
-        // Fallback, return the camera transform
-        return camera.transform;
+            // If the player is a VR player, return their VR hand transform
+            if (NetworkSystem.instance && NetworkSystem.instance.GetNetworkPlayer(camera.playerAvatar, out var player))
+            {
+                transform = player.PrimaryHand;
+                return true;
+            }
+
+            // Fallback, return the camera transform
+            transform = camera.transform;
+            return false;
+        }
     }
 }
 
