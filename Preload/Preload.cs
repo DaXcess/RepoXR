@@ -13,7 +13,7 @@ public static class Preload
     private const string VR_MANIFEST = """
                                        {
                                          "name": "OpenXR XR Plugin",
-                                         "version": "1.10.0",
+                                         "version": "1.16.1",
                                          "libraryName": "UnityOpenXR",
                                          "displays": [
                                            {
@@ -55,8 +55,7 @@ public static class Preload
             Directory.CreateDirectory(openXr);
 
         var manifest = Path.Combine(openXr, "UnitySubsystemsManifest.json");
-        if (!File.Exists(manifest))
-            File.WriteAllText(manifest, VR_MANIFEST);
+        File.WriteAllText(manifest, VR_MANIFEST);
 
         var plugins = Path.Combine(root, "Plugins");
         var oxrPluginTarget = Path.Combine(plugins, "UnityOpenXR.dll");
@@ -65,7 +64,7 @@ public static class Preload
         var current = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
         var oxrPlugin = Path.Combine(current, "RuntimeDeps/UnityOpenXR.dll");
         var oxrLoader = Path.Combine(current, "RuntimeDeps/openxr_loader.dll");
-        
+
         File.Copy(oxrPlugin, oxrPluginTarget, true);
         File.Copy(oxrLoader, oxrLoaderTarget, true);
     }
@@ -76,11 +75,11 @@ public static class Preload
     private static void DiscoverGameVersion()
     {
         const int chunkSize = 4096;
-        const string searchString = "Version - ";
+        const string searchString = "\0Version - ";
 
         using var stream = File.OpenRead(Path.Combine(Paths.GameRootPath, "REPO_Data/sharedassets0.assets"));
 
-        var offset = FindOffset(stream) - 4;
+        var offset = FindOffset(stream) - 4 + 1 /* To account for NUL byte in search string */;
         if (offset < 0)
             throw new ApplicationException("Unknown application version");
 

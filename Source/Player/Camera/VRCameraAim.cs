@@ -130,7 +130,7 @@ public class VRCameraAim : MonoBehaviour
     private (Quaternion, Quaternion) GetLookRotation(Vector3 position)
     {
         var finalWorldRot = Quaternion.LookRotation(position - mainCamera.position, Vector3.up);
-        var localRot = finalWorldRot * Quaternion.Inverse(TrackingInput.Instance.HeadTransform.rotation);
+        var localRot = finalWorldRot * Quaternion.Inverse(Actions.Instance.HeadRotation.ReadValue<Quaternion>());
         var localFwd = localRot * Vector3.forward;
         var localYawFwd = new Vector3(localFwd.x, 0, localFwd.z).normalized;
 
@@ -175,7 +175,7 @@ public class VRCameraAim : MonoBehaviour
             setInitialAim = true;
         }
 
-        SetAimNow(yRot - TrackingInput.Instance.HeadTransform.localEulerAngles.y);
+        SetAimNow(yRot - Actions.Instance.HeadRotation.ReadValue<Quaternion>().eulerAngles.y);
     }
 
     public void SetAimTarget(Vector3 position, float time, float speed, GameObject obj, int priority,

@@ -72,10 +72,10 @@ public class ControlOption : MonoBehaviour
         bindingIndex = Mathf.Max(control.bindingIndex, 0) +
                        Mathf.Max(
                            control.currentInput.action.GetBindingIndex(playerInput.currentControlScheme), 0);
-        
+
         if (string.IsNullOrEmpty(playerInput.currentControlScheme))
         {
-            controlText.text = "<sprite=37> DISCONNECTED";
+            controlText.text = "DISCONNECTED";
 
             return;
         }
@@ -89,7 +89,9 @@ public class ControlOption : MonoBehaviour
             return;
         }
 
-        controlText.text = Utils.GetControlSpriteString(binding);
+        var spriteTag = InputGlyphs.TagForPath(binding, InputDeviceType.GenericGamepad, InputKey.Back);
+
+        controlText.text = spriteTag;
     }
 
     public void StartRebindTimer()

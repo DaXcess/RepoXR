@@ -1,7 +1,12 @@
-﻿using HarmonyLib;
+﻿using System;
+using System.Collections.Generic;
+using System.Reflection.Emit;
+using HarmonyLib;
 using RepoXR.Assets;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static HarmonyLib.AccessTools;
 
 namespace RepoXR.Patches.UI;
 
@@ -33,6 +38,8 @@ internal static class SplashScreenPatches
         
         logoTransform = logoObject.GetComponent<RectTransform>();
         logoTransform.sizeDelta = new Vector2(530, 155) * 0.4f;
+
+        __instance.gameObject.AddComponent<SplashScreenSkipMonitor>();
     }
 
     [HarmonyPatch(typeof(SplashScreen), nameof(SplashScreen.SemiworkAnimation))]
@@ -52,5 +59,63 @@ internal static class SplashScreenPatches
         logoTransform.gameObject.SetActive(SplashScreenUI.instance.semiworkTransform.gameObject.activeSelf);
         
         FadeOverlay.Instance.Image.color = new Color(0, 0, 0, 1);
+    }
+
+    /// <summary>
+    /// Prevent some buttons from skipping the splash screen
+    /// </summary>
+    [HarmonyPatch(typeof(SplashScreen), nameof(SplashScreen.SkipLogic))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> SplashScreenSkipButtonsPatch(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchForward(false,
+                new CodeMatch(OpCodes.Call,
+                    PropertyGetter(typeof(UnityEngine.Input), nameof(UnityEngine.Input.anyKeyDown))))
+            .SetOperandAndAdvance(((Delegate)AnyButtonPressed).Method)
+            .InstructionEnumeration();
+
+        static bool AnyButtonPressed() => SplashScreenSkipMonitor.instance.triggered;
+    }
+
+    private class SplashScreenSkipMonitor : MonoBehaviour
+    {
+        public static SplashScreenSkipMonitor instance;
+
+        public bool triggered;
+
+        private void Awake()
+        {
+            instance = this;
+        }
+
+        private void OnEnable()
+        {
+            InputSystem.onActionChange += OnActionChange;
+        }
+
+        private void OnDisable()
+        {
+            InputSystem.onActionChange -= OnActionChange;
+        }
+
+        private void OnActionChange(object arg, InputActionChange type)
+        {
+            if (type != InputActionChange.ActionPerformed)
+                return;
+
+            if (arg is not InputAction action)
+                return;
+
+            // Only accept VR actions
+            if (action.actionMap?.name is not "VR Actions")
+                return;
+
+            // Disable certain specific actions
+            if (action.name is "Turn" or "Rotation" or "Push" or "Pull" or "Scroll" or "Movement")
+                return;
+
+            triggered = true;
+        }
     }
 }

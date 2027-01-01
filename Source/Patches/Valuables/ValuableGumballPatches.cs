@@ -3,12 +3,13 @@ using System.Reflection.Emit;
 using BepInEx.Configuration;
 using HarmonyLib;
 using RepoXR.Player.Camera;
+using UnityEngine;
 using static HarmonyLib.AccessTools;
 
-namespace RepoXR.Patches.Item;
+namespace RepoXR.Patches.Valuables;
 
 [RepoXRPatch]
-internal static class ItemGumballPatches
+internal static class ValuableGumballPatches
 {
     /// <summary>
     /// Make the gumball valuable force you to look at it if another player is holding it
@@ -21,10 +22,14 @@ internal static class ItemGumballPatches
             .MatchForward(false, new CodeMatch(OpCodes.Ldsfld, Field(typeof(CameraAim), nameof(CameraAim.Instance))))
             .SetOperandAndAdvance(Field(typeof(VRCameraAim), nameof(VRCameraAim.instance)))
             .MatchForward(false,
-                new CodeMatch(OpCodes.Callvirt, Method(typeof(CameraAim), nameof(CameraAim.AimTargetSoftSet))))
+                new CodeMatch(OpCodes.Callvirt,
+                    Method(typeof(CameraAim), nameof(CameraAim.AimTargetSoftSet),
+                    [
+                        typeof(Vector3), typeof(float), typeof(float), typeof(float), typeof(GameObject), typeof(int)
+                    ])))
             .SetAndAdvance(OpCodes.Call, Plugin.GetConfigGetter())
             .InsertAndAdvance(
-                new CodeInstruction(OpCodes.Callvirt, PropertyGetter(typeof(Config), nameof(Config.ReducedAimImpact))),
+                new CodeInstruction(OpCodes.Callvirt, PropertyGetter(typeof(Config), nameof(Config.ReducedMotion))),
                 new CodeInstruction(OpCodes.Callvirt,
                     PropertyGetter(typeof(ConfigEntry<bool>), nameof(ConfigEntry<>.Value))),
                 new CodeInstruction(OpCodes.Callvirt, Method(typeof(VRCameraAim), nameof(VRCameraAim.SetAimTargetSoft)))

@@ -1,5 +1,4 @@
 ﻿using HarmonyLib;
-using RepoXR.Assets;
 using TMPro;
 using UnityEngine.UI;
 
@@ -29,15 +28,5 @@ internal static class InventoryUIPatches
     {
         __instance.inventoryIcon.enabled = false;
         __instance.noItem.enabled = false;
-    }
-
-    /// <summary>
-    /// Make item info controls use the VR control scheme
-    /// </summary>
-    [HarmonyPatch(typeof(ItemInfoUI), nameof(ItemInfoUI.Start))]
-    [HarmonyPostfix]
-    private static void ItemInfoControlsPatch(ItemInfoUI __instance)
-    {
-        __instance.Text.spriteAsset = AssetCollection.TMPInputsSpriteAsset;
     }
 }

@@ -1,0 +1,55 @@
+﻿name: PR Build Comment
+
+on:
+  workflow_run:
+    workflows: ["Build PR"]
+    types: [completed]
+
+permissions:
+  pull-requests: write
+  actions: read
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion != 'cancelled'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-meta
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Post artifact in comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          PR=$(cat pr);     [[ "$PR" =~ ^[0-9]+$ ]] || exit 1
+          NAME=$(cat name); [[ -z "$NAME" || "$NAME" =~ ^RepoXR-[0-9A-Za-z.+-]+$ ]] || exit 1
+          ID=$(cat id);     [[ -z "$ID" || "$ID" =~ ^[0-9]+$ ]] || exit 1
+
+          if [ "$CONCLUSION" = "success" ] && [ -n "$ID" ]; then
+            cat > body.md << EOF
+          ## ✅ Build succeeded
+          **Version:** \`${NAME#RepoXR-}\`  
+          **Commit:** ${SHA:0:7}
+          
+          > ⚠️ This build was automatically generated and may not have been checked for malicious changes. Run at your own risk!
+          
+          📦 [Download $NAME.zip](https://github.com/$REPO/actions/runs/$RUN_ID/artifacts/$ID)
+          📜 [Workflow run]($RUN_URL)
+
+          EOF
+          else
+            cat > body.md << EOF
+          ## ❌ Build failed
+          Commit ${SHA:0:7}: [workflow run]($RUN_URL).
+          EOF
+          fi
+
+          gh api "repos/$REPO/issues/$PR/comments" -F body=@body.md

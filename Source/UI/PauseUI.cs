@@ -1,4 +1,5 @@
-﻿using RepoXR.Input;
+﻿using RepoXR.Assets;
+using RepoXR.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,7 +14,7 @@ public class PauseUI : MonoBehaviour
     private Vector3 targetPos;
     private Quaternion targetRot;
 
-    private new Transform camera;
+    private Transform camera;
     private XRRayInteractorManager interactor;
 
     private bool isOpen;
@@ -23,10 +24,11 @@ public class PauseUI : MonoBehaviour
     {
         instance = this;
         camera = Camera.main!.transform;
-        interactor = camera.transform.parent.gameObject.AddComponent<XRRayInteractorManager>();
+        interactor = Instantiate(AssetCollection.VRRayInteractorManager, camera.transform.parent)
+            .GetComponent<XRRayInteractorManager>();
         interactor.SetVisible(false);
 
-        var box = FindObjectOfType<MenuSelectionBoxTop>();
+        var box = FindAnyObjectByType<MenuSelectionBoxTop>();
         box.transform.parent.SetParent(transform, false);
         box.transform.parent.localPosition = Vector3.zero;
         box.transform.parent.localRotation = Quaternion.identity;

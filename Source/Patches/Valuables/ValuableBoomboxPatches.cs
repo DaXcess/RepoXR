@@ -18,8 +18,8 @@ internal static class ItemBoomboxPatches
             PhysGrabber.instance.grabbedObject != __instance.physGrabObject.rb)
             return;
         
-        var bopSpeed = Plugin.Config.ReducedAimImpact.Value ? 5 : 15;
-        var bopMultiplier = Plugin.Config.ReducedAimImpact.Value ? 0.15f : 0.5f;
+        var bopSpeed = Plugin.Config.ReducedMotion.Value ? 5 : 15;
+        var bopMultiplier = Plugin.Config.ReducedMotion.Value ? 0.15f : 0.5f;
 
         var cameraPosition = PhysGrabber.instance.playerAvatar.localCamera.transform.position;
         var cameraForward = PhysGrabber.instance.playerAvatar.localCamera.transform.forward * 2;

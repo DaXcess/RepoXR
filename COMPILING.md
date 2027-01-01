@@ -40,7 +40,7 @@ Add the following content to `RepoXR.csproj.user` (in the same directory as the 
 ```xml
 <Project>
     <PropertyGroup>
-        <USE_TESTER>true</USE_TESTER>
+        <UseTester>true</UseTester>
         <TesterGamePath>C:\Program Files (x86)\Steam\steamapps\common\REPO</TesterGamePath>
     </PropertyGroup>
 </Project>

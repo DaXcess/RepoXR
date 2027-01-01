@@ -1,7 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Reflection.Emit;
 using HarmonyLib;
-using RepoXR.Assets;
 using UnityEngine;
 using static HarmonyLib.AccessTools;
 
@@ -19,8 +19,6 @@ internal static class MoonUIPatches
     {
         __instance.showStartPosition = 300;
         __instance.skipStartPosition = -240;
-
-        __instance.skipText.spriteAsset = AssetCollection.TMPInputsSpriteAsset;
     }
 
     /// <summary>
@@ -81,6 +79,43 @@ internal static class MoonUIPatches
                 new CodeMatch(OpCodes.Callvirt, PropertySetter(typeof(Transform), nameof(Transform.rotation))))
             .Repeat(matcher =>
                 matcher.SetOperandAndAdvance(PropertySetter(typeof(Transform), nameof(Transform.localRotation))))
+            .InstructionEnumeration();
+    }
+
+    /// <summary>
+    /// Make the stuck text use the menu keybind instead of the back keybind
+    /// </summary>
+    [HarmonyPatch(typeof(MoonUI), nameof(MoonUI.SkipTextRefresh))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> SkipTextUseMenuKeybind(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchForward(false, new CodeMatch(OpCodes.Stloc_0))
+            .Advance(1)
+            .Insert(
+                new CodeInstruction(OpCodes.Ldloc_0),
+                new CodeInstruction(OpCodes.Ldstr, "[back]"),
+                new CodeInstruction(OpCodes.Ldstr, "[menu]"),
+                new CodeInstruction(OpCodes.Ldc_I4, (int)StringComparison.OrdinalIgnoreCase),
+                new CodeInstruction(OpCodes.Callvirt,
+                    Method(typeof(string), nameof(string.Replace),
+                        [typeof(string), typeof(string), typeof(StringComparison)])),
+                new CodeInstruction(OpCodes.Stloc_0)
+            )
+            .InstructionEnumeration();
+    }
+
+    /// <summary>
+    /// Use the menu keybind instead of the back keybind to skip the moon phase animation
+    /// </summary>
+    [HarmonyPatch(typeof(MoonUI), nameof(MoonUI.SkipLogic))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> SkipMenuKeybind(IEnumerable<CodeInstruction> instructions)
+    {
+        return new CodeMatcher(instructions)
+            .MatchForward(false, new CodeMatch(OpCodes.Call, Method(typeof(SemiFunc), nameof(SemiFunc.InputDown))))
+            .Advance(-1)
+            .SetOperandAndAdvance((sbyte)InputKey.Menu)
             .InstructionEnumeration();
     }
 }

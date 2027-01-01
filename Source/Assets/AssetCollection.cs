@@ -4,11 +4,11 @@ using System.Linq;
 using JetBrains.Annotations;
 using RepoXR.Data;
 using RepoXR.Input;
-using TMPro;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using Object = UnityEngine.Object;
 
 namespace RepoXR.Assets;
 
@@ -27,9 +27,9 @@ internal static class AssetCollection
     public static GameObject CustomCamera;
     public static GameObject VRTumble;
     public static GameObject Keyboard;
-    public static GameObject ExpressionWheel;
     public static GameObject ValuableDiscover;
     public static GameObject FocusSphere;
+    public static GameObject VRRayInteractorManager;
 
     public static GameObject MenuSettings;
     public static GameObject MenuSettingsCategory;
@@ -42,10 +42,7 @@ internal static class AssetCollection
     public static InputActionAsset DefaultXRActions;
     public static InputActionAsset VRInputs;
 
-    public static Material DefaultLine;
     public static Material VideoOverlay;
-
-    public static TMP_SpriteAsset TMPInputsSpriteAsset;
 
     public static Sprite Logo;
 
@@ -63,7 +60,7 @@ internal static class AssetCollection
     public static string AddressablesPath =>
         Path.Combine(Path.GetDirectoryName(Plugin.Config.AssemblyPath)!, "Addressables");
     
-    public static bool LoadAssets()
+    public static bool Initialize()
     {
         if (!ValidateFPTSVersion())
         {
@@ -83,7 +80,7 @@ internal static class AssetCollection
         }
 
         // Load translations
-        Addressables.LoadContentCatalogAsync(Path.Combine(AddressablesPath, "catalog_0.1.json"), true)
+        Addressables.LoadContentCatalogAsync(Path.Combine(AddressablesPath, "catalog_0.1.bin"), true)
             .WaitForCompletion();
 
         OpenXRFeatures = assetBundle.LoadAsset<OpenXRFeaturePack>("OpenXRFeatures");
@@ -97,9 +94,9 @@ internal static class AssetCollection
         CustomCamera = assetBundle.LoadAsset<GameObject>("Custom Camera");
         VRTumble = assetBundle.LoadAsset<GameObject>("VRTumble");
         Keyboard = assetBundle.LoadAsset<GameObject>("NonNativeKeyboard");
-        ExpressionWheel = assetBundle.LoadAsset<GameObject>("Expression Radial");
         ValuableDiscover = assetBundle.LoadAsset<GameObject>("Valuable Discover");
         FocusSphere = assetBundle.LoadAsset<GameObject>("Focus Sphere");
+        VRRayInteractorManager = assetBundle.LoadAsset<GameObject>("VR Ray Interaction Manager");
         
         MenuSettings = assetBundle.LoadAsset<GameObject>("VR Settings Page");
         MenuSettingsCategory = assetBundle.LoadAsset<GameObject>("VR Settings Page - Category");
@@ -112,11 +109,8 @@ internal static class AssetCollection
         DefaultXRActions = assetBundle.LoadAsset<InputActionAsset>("DefaultXRActions");
         VRInputs = assetBundle.LoadAsset<InputActionAsset>("VRInputs");
         
-        DefaultLine = assetBundle.LoadAsset<Material>("Default-Line");
         VideoOverlay = assetBundle.LoadAsset<Material>("Video Overlay");
         
-        TMPInputsSpriteAsset = assetBundle.LoadAsset<TMP_SpriteAsset>("TMPInputsSpriteAsset");
-
         Logo = assetBundle.LoadAsset<Sprite>("REPOXR_Splash_Logo");
         
         VignetteShader = assetBundle.LoadAsset<Shader>("VignetteVR");
@@ -137,6 +131,10 @@ internal static class AssetCollection
 
         return true;
     }
+
+    public static T LoadAsset<T>(string path) where T : Object => assetBundle.LoadAsset<T>(path);
+
+    public static T[] LoadAssets<T>() where T: Object => assetBundle.LoadAllAssets<T>();
 
     public static AsyncOperationHandle<LocalizedAsset> GetLocalizedAsset(string name)
     {

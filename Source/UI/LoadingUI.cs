@@ -10,19 +10,20 @@ public class LoadingUI : MonoBehaviour
     private static Vector3 lastLocalPosition;
     private static float lastLocalRotation;
     
-    private new Transform camera;
+    private Transform camera;
 
     private void Awake()
     {
         instance = this;
-        camera = Camera.main!.transform;
+        camera = Utils.FindSceneMainCamera(gameObject.scene)!.transform;
 
         RestorePosition();
     }
 
     private void OnDestroy()
     {
-        instance = null!;
+        if (this == instance)
+            instance = null!;
     }
 
     private IEnumerator Start()
@@ -32,6 +33,12 @@ public class LoadingUI : MonoBehaviour
         yield return null;
 
         RestorePosition();
+    }
+
+    private void Update()
+    {
+        if (global::LoadingUI.instance && global::LoadingUI.instance.isActiveAndEnabled)
+            GameDirector.instance.SetDisableEscMenu(0.5f);
     }
 
     private void OnDisable()

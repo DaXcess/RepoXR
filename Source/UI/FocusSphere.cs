@@ -4,14 +4,15 @@ namespace RepoXR.UI;
 
 public class FocusSphere : MonoBehaviour
 {
-    private static readonly int FadeStart = Shader.PropertyToID("_FadeStart");
-    private static readonly int FadeEnd = Shader.PropertyToID("_FadeEnd");
+    private const float RESTRICTION_SCALE = 0.92f;
 
-    [SerializeField] protected new Renderer renderer;
+    private static readonly int Restriction = Shader.PropertyToID("_Restriction");
+
+    [SerializeField] protected Renderer renderer;
     [SerializeField] protected AnimationCurve animIn;
     [SerializeField] protected AnimationCurve animOut;
 
-    private new Transform camera;
+    private Transform camera;
 
     private Transform? lookAtTarget;
     private float lookAtTimer;
@@ -22,8 +23,7 @@ public class FocusSphere : MonoBehaviour
 
     private void Awake()
     {
-        renderer.material.SetFloat(FadeStart, 0f);
-        renderer.material.SetFloat(FadeEnd, 0f);
+        renderer.material.SetFloat(Restriction, 0f);
 
         camera = Camera.main!.transform;
     }
@@ -41,13 +41,11 @@ public class FocusSphere : MonoBehaviour
         {
             lookAtTimer = Mathf.Max(0, lookAtTimer - Time.deltaTime);
 
-            renderer.material.SetFloat(FadeStart, animIn.Evaluate(strengthLerp) * lookAtStrength * 0.92f);
-            renderer.material.SetFloat(FadeEnd, animIn.Evaluate(strengthLerp) * lookAtStrength);
-        } else if (strengthLerp > 0)
-        {
-            renderer.material.SetFloat(FadeStart, animOut.Evaluate(strengthLerp) * lookAtStrength * 0.92f);
-            renderer.material.SetFloat(FadeEnd, animOut.Evaluate(strengthLerp) * lookAtStrength);
+            renderer.material.SetFloat(Restriction, animIn.Evaluate(strengthLerp) * lookAtStrength * RESTRICTION_SCALE);
         }
+        else if (strengthLerp > 0)
+            renderer.material.SetFloat(Restriction,
+                animOut.Evaluate(strengthLerp) * lookAtStrength * RESTRICTION_SCALE);
 
         if (hasTarget && strengthLerp > 0)
             transform.LookAt(lookAtTarget);
@@ -55,11 +53,9 @@ public class FocusSphere : MonoBehaviour
 
     public void SetLookAtTarget(Transform target, float time, float speed, float strength)
     {
-        strength = Mathf.Clamp01(strength);
-
         lookAtTarget = target;
         lookAtTimer = time;
         lookAtSpeed = speed;
-        lookAtStrength = strength;
+        lookAtStrength = Mathf.Clamp01(strength);
     }
 }

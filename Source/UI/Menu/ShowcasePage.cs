@@ -10,11 +10,7 @@ public class ShowcasePage : MonoBehaviour
 
     private void Awake()
     {
-#if DEBUG
-        versionText.text = $"v{Plugin.PLUGIN_VERSION}-dev";
-#else
         versionText.text = $"v{Plugin.PLUGIN_VERSION}";
-#endif
 
         commitText.text = $"Commit: {Plugin.GetCommitHash()}";
     }

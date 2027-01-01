@@ -26,7 +26,7 @@ internal static class ShopKeeperPatches
                 .SetAndAdvance(OpCodes.Call, Plugin.GetConfigGetter())
                 .InsertAndAdvance(
                     new CodeInstruction(OpCodes.Callvirt,
-                        PropertyGetter(typeof(Config), nameof(Config.ReducedAimImpact))),
+                        PropertyGetter(typeof(Config), nameof(Config.ReducedMotion))),
                     new CodeInstruction(OpCodes.Callvirt,
                         PropertyGetter(typeof(ConfigEntry<bool>), nameof(ConfigEntry<>.Value))),
                     new CodeInstruction(OpCodes.Callvirt, Method(typeof(VRCameraAim), nameof(VRCameraAim.SetAimTarget)))

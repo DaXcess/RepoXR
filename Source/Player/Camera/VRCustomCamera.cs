@@ -41,8 +41,8 @@ public class VRCustomCamera : MonoBehaviour
 
         gameplayCamera = UnityEngine.Camera.main!.transform;
 
-        transform.localPosition = TrackingInput.Instance.HeadTransform.localPosition;
-        transform.localRotation = TrackingInput.Instance.HeadTransform.localRotation;
+        transform.localPosition = Actions.Instance.HeadPosition.ReadValue<Vector3>();
+        transform.localRotation = Actions.Instance.HeadRotation.ReadValue<Quaternion>();
 
         Plugin.Config.CustomCameraFOV.SettingChanged += OnFOVChanged;
 

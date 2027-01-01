@@ -33,6 +33,13 @@ internal static class CrosshairPatches
     }
 
     /// <summary>
+    /// Disable special gamepad effects on the crosshair as they interfere with the crosshair in VR
+    /// </summary>
+    [HarmonyPatch(typeof(Aim), nameof(Aim.LateUpdate))]
+    [HarmonyPrefix]
+    private static bool DisableGamepadCrosshair() => false;
+
+    /// <summary>
     /// Re-parent the overcharge UI onto the crosshair
     /// </summary>
     [HarmonyPatch(typeof(OverchargeRoundBarUI), nameof(OverchargeRoundBarUI.Start))]

@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Linq;
 using HarmonyLib;
-using RepoXR.Assets;
 using RepoXR.Input;
 using RepoXR.Managers;
 using RepoXR.Player.Camera;
@@ -76,6 +75,8 @@ public class VRRig : MonoBehaviour
     private MapToolController mapTool;
     private bool mapHeldLeftHand;
     private bool mapHeld;
+
+    public bool mapWasLastHeldLeftHand;
     
     private void Awake()
     {
@@ -117,13 +118,12 @@ public class VRRig : MonoBehaviour
         flashlight = FlashlightController.Instance;
 
         // Map tool
-        mapTool = FindObjectsOfType<MapToolController>().First(tool => tool.PlayerAvatar.isLocal);
+        mapTool = FindObjectsByType<MapToolController>(FindObjectsSortMode.None).First(tool => tool.PlayerAvatar.isLocal);
 
         planeOffsetTransform.localPosition = Vector3.up * Plugin.Config.HUDPlaneOffset.Value;
 
         // Expression wheel
-        Instantiate(AssetCollection.ExpressionWheel, CameraUtils.Instance.MainCamera.transform.parent)
-            .GetComponent<ExpressionRadial>();
+        FindAnyObjectByType<PlayerExpressionWheel>().gameObject.AddComponent<ExpressionWheel>();
         
         // Update parents
         UpdateDominantTransforms();
@@ -323,6 +323,7 @@ public class VRRig : MonoBehaviour
             {
                 mapTool.transform.parent.parent = rightHandTip;
                 mapTool.Active = true;
+                mapWasLastHeldLeftHand = false;
                 VRMapTool.instance.leftHanded = false;
                 flashlight.hideFlashlight = !headlampEnabled && VRSession.IsLeftHanded;
 
@@ -344,6 +345,7 @@ public class VRRig : MonoBehaviour
                 mapTool.Active = true;
                 VRMapTool.instance.leftHanded = true;
                 mapHeldLeftHand = true;
+                mapWasLastHeldLeftHand = true;
                 flashlight.hideFlashlight = !headlampEnabled && !VRSession.IsLeftHanded;
 
                 // Prevent picking up items while the map is opened

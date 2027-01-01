@@ -14,7 +14,7 @@ public class VRMapTool : MonoBehaviour
     private DirtFinderCounter playerCounter;
 
     private RenderTexture displayTexture;
-    private new Light light;
+    private Light light;
 
     private Transform displaySpring;
 
@@ -32,7 +32,8 @@ public class VRMapTool : MonoBehaviour
 
     public static void Create()
     {
-        var tool = FindObjectsOfType<MapToolController>().FirstOrDefault(t => t.PlayerAvatar.isLocal);
+        var tool = FindObjectsByType<MapToolController>(FindObjectsSortMode.None)
+            .FirstOrDefault(t => t.PlayerAvatar.isLocal);
         if (instance != null || VRSession.Instance is not { } session || tool is null || !tool.PlayerAvatar.isLocal)
             return;
 
@@ -41,8 +42,11 @@ public class VRMapTool : MonoBehaviour
         tool.transform.parent.localRotation = Quaternion.identity;
 
         var vrTool = tool.gameObject.AddComponent<VRMapTool>();
-        vrTool.renderers = tool.VisualTransform.GetComponentsInChildren<MeshRenderer>()
-            .Where(r => r.shadowCastingMode == ShadowCastingMode.On).ToArray();
+        vrTool.renderers =
+        [
+            .. tool.VisualTransform.GetComponentsInChildren<MeshRenderer>()
+                .Where(r => r.shadowCastingMode == ShadowCastingMode.On)
+        ];
     }
 
     private void Awake()

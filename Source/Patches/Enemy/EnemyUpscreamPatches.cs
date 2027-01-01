@@ -18,7 +18,7 @@ internal static class EnemyUpscreamPatches
             return;
 
         VRCameraAim.instance.SetAimTarget(__instance.visionTransform.position, 0.1f, 5, __instance.gameObject, 90,
-            Plugin.Config.ReducedAimImpact.Value);
+            Plugin.Config.ReducedMotion.Value);
         VRCameraZoom.instance.SetZoomTarget(-0.15f, 0.1f, 5f, 5f, __instance.visionTransform, 50);
     }
 }

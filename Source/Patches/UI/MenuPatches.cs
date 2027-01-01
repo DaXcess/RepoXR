@@ -3,7 +3,6 @@ using RepoXR.Assets;
 using RepoXR.Managers;
 using RepoXR.UI.Menu;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace RepoXR.Patches.UI;
 
@@ -19,10 +18,10 @@ internal static class MenuPatches
     {
         if (MenuManager.instance)
             return;
-        
+
         MenuHelper.RegisterCustomMenus(__instance);
     }
-    
+
     /// <summary>
     /// Insert VR settings into the settings menu
     /// </summary>
@@ -33,21 +32,35 @@ internal static class MenuPatches
         // On PC, only add the VR settings menu on the main menu
         if (!SemiFunc.MenuLevel() && !VRSession.InVR)
             return;
-        
-        var vrButton = Object.Instantiate(AssetCollection.VRSettingsButton, __instance.transform)
-            .GetComponent<Button>();
-        var vrRect = vrButton.GetComponent<RectTransform>();
 
-        // Brute forcing element positions
-        vrRect.anchoredPosition = new Vector2(126, 83);
-        vrButton.onClick.AddListener(() =>
+        var gamepadButton = __instance.transform.Find("Menu Button - Gamepad").GetComponent<MenuButton>();
+        var languageButton = __instance.transform.Find("Menu Button - Language").GetComponent<MenuButton>();
+        var backButton = __instance.transform.Find("Menu Button - Back").GetComponent<MenuButton>();
+        var vrButton = Object.Instantiate(AssetCollection.VRSettingsButton, __instance.transform)
+            .GetComponent<MenuButton>();
+
+        // Hide gamepad button in VR
+        if (VRSession.InVR)
+        {
+            gamepadButton.gameObject.SetActive(false);
+
+            vrButton.rectTransform.anchoredPosition = languageButton.rectTransform.anchoredPosition;
+            languageButton.rectTransform.anchoredPosition = gamepadButton.rectTransform.anchoredPosition;
+            languageButton.originalButtonPosition = gamepadButton.originalButtonPosition;
+        }
+        else
+        {
+            vrButton.rectTransform.anchoredPosition = new Vector2(126, 51);
+            backButton.rectTransform.anchoredPosition = new Vector2(126, 20);
+        }
+
+        vrButton.originalButtonPosition = vrButton.transform.localPosition;
+        backButton.originalButtonPosition = backButton.transform.localPosition;
+
+        vrButton.button.onClick.AddListener(() =>
         {
             __instance.ButtonEventBack();
             MenuHelper.PageOpenOnTop(MenuHelper.RepoXRMenuPage.VRSettings);
         });
-
-        // Move back button a bit down
-        __instance.transform.Find("Menu Button - Back").GetComponent<RectTransform>().anchoredPosition =
-            new Vector2(126, 35);
     }
 }

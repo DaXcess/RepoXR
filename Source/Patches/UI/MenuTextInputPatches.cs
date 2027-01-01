@@ -19,6 +19,10 @@ internal static class MenuTextInputPatches
     [HarmonyPostfix]
     private static void OnMenuTextInputCreate(MenuTextInput __instance)
     {
+        // The password UI already has a way to create a keyboard (requiring different scaling as well)
+        if (__instance.GetComponentInParent<MenuPagePassword>())
+            return;
+
         var canvas = __instance.GetComponentInParent<Canvas>().GetComponent<RectTransform>();
         var keyboardContainer = new GameObject("Keyboard Scale")
             {
@@ -54,31 +58,19 @@ internal static class MenuTextInputPatches
     
     // Bunch of menu close detection patches
 
-    [HarmonyPatch(typeof(MenuPageServerListCreateNew), nameof(MenuPageServerListCreateNew.ExitPage))]
+    [HarmonyPatch(typeof(MenuPagePopUpTextInput), nameof(MenuPagePopUpTextInput.ButtonEventConfirm))]
     [HarmonyPostfix]
-    private static void OnCreateServerButtonExit()
+    private static void OnTextInputConfirm(MenuManager __instance)
     {
-        InputKeyboard.instance.Close();
+        if (InputKeyboard.instance is {} instance && instance != null)
+            instance.Close();
     }
 
-    [HarmonyPatch(typeof(MenuPageServerListCreateNew), nameof(MenuPageServerListCreateNew.ButtonConfirm))]
+    [HarmonyPatch(typeof(MenuPagePopUpTextInput), nameof(MenuPagePopUpTextInput.ButtonEventCancel))]
     [HarmonyPostfix]
-    private static void OnCreateServerButtonConfirm()
+    private static void OnTextInputCancel(MenuManager __instance)
     {
-        InputKeyboard.instance.Close();
-    }
-
-    [HarmonyPatch(typeof(MenuPageServerListSearch), nameof(MenuPageServerListSearch.ExitPage))]
-    [HarmonyPostfix]
-    private static void OnSearchServerButtonExit()
-    {
-        InputKeyboard.instance.Close();
-    }
-
-    [HarmonyPatch(typeof(MenuPageServerListSearch), nameof(MenuPageServerListSearch.ButtonConfirm))]
-    [HarmonyPostfix]
-    private static void OnSearchServerButtonConfirm()
-    {
-        InputKeyboard.instance.Close();
+        if (InputKeyboard.instance is {} instance && instance != null)
+            instance.Close();
     }
 }

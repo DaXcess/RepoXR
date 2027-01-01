@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
 using RepoXR.Assets;
@@ -39,18 +38,11 @@ internal static class InputPatches
         {
             var binding = AssetCollection.RemappableControls.additionalBindings[i];
 
-            __instance.tagDictionary.Add($"[{binding.action.name}]", (InputKey)(i + offset));
+            InputGlyphs.tagDictionary.Add($"[{binding.action.name}]", [(InputKey)(i + offset)]);
         }
-    }
 
-    /// <summary>
-    /// Create a custom <see cref="VRInputSystem"/> component on the <see cref="InputManager"/>, allowing the use of <see cref="InputActionAsset"/>s
-    /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InitializeInputs))]
-    [HarmonyPostfix]
-    private static void OnInitializeInputManager(InputManager __instance)
-    {
-        new GameObject("VR Tracking Input").AddComponent<TrackingInput>();
+        // Manually add the tag for the menu key
+        InputGlyphs.tagDictionary.Add("[menu]", [InputKey.Menu]);
     }
 
     [HarmonyPatch(typeof(InputManager), nameof(InputManager.GetAction))]
@@ -128,6 +120,23 @@ internal static class InputPatches
         return false;
     }
 
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.GetUINavigateMovementX))]
+    [HarmonyPrefix]
+    private static bool GetUINavigateMovementX(InputManager __instance, ref float __result)
+    {
+        __result = 0;
+
+        if (__instance.gamepadTextInputBlockTimer > 0)
+            return false;
+
+        if (XRRayInteractorManager.Instance is not { } manager)
+            return true;
+
+        __result = manager.GetUIScrollX();
+
+        return false;
+    }
+
     [HarmonyPatch(typeof(InputManager), nameof(InputManager.GetScrollY))]
     [HarmonyPrefix]
     private static bool GetScrollY(InputManager __instance, ref float __result)
@@ -149,9 +158,6 @@ internal static class InputPatches
             case InputKey.Jump or InputKey.Crouch or InputKey.Tumble or InputKey.Inventory1 or InputKey.Inventory2
                 or InputKey.Inventory3 or InputKey.Interact when __instance.disableMovementTimer > 0:
                 return true;
-
-            // Do not allow pause menu during loading
-            case InputKey.Menu when LoadingUI.instance.isActiveAndEnabled:
 
             // Do not allow to swap spectated player if chatting or in a menu
             case InputKey.SpectateNext or InputKey.SpectatePrevious
@@ -217,44 +223,24 @@ internal static class InputPatches
     }
 
     /// <summary>
-    /// Retrieve a sprite name given an <see cref="InputKey"/> instead of a control name
+    /// Use our custom VR control scheme to retrieve binding indices
     /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputDisplayGet))]
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.GetActiveBindingIndex), typeof(InputAction),
+        typeof(InputDeviceType))]
     [HarmonyPrefix]
-    private static bool InputDisplayGet(InputManager __instance, InputKey _inputKey, ref string __result)
+    private static bool InputBindingVRSchemeIndex(InputManager __instance, InputAction action, ref int __result)
     {
-        var action = __instance.GetAction(_inputKey);
-        if (action == null)
-        {
-            __result = "Unassigned";
+        if (VRInputSystem.Instance is not { } inputSystem)
+            return true;
 
-            return false;
-        }
-
-        var index = action.GetBindingIndex(VRInputSystem.Instance.CurrentControlScheme);
-
-        __result = __instance.InputDisplayGetString(action, index);
-
-        return false;
-    }
-
-    /// <summary>
-    /// Retrieve a sprite name given an <see cref="InputAction"/> and a binding index instead of a control name
-    /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputDisplayGetString))]
-    [HarmonyPrefix]
-    private static bool InputDisplayGetString(InputAction action, int bindingIndex, ref string __result)
-    {
-        var binding = action.bindings[bindingIndex].effectivePath;
-        __result = Utils.GetControlSpriteString(binding);
-
+        __result = __instance.GetActiveBindingIndexForScheme(action, inputSystem.CurrentControlScheme);
         return false;
     }
 
     /// <summary>
     /// Use our own <see cref="VRInputSystem.InputToggleGet"/> since we might have other bindings not present in the base game
     /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputToggleGet))]
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputToggleGet), typeof(InputKey))]
     [HarmonyPrefix]
     private static bool InputToggleGet(ref InputKey key, ref bool __result)
     {
@@ -264,18 +250,27 @@ internal static class InputPatches
     }
 
     /// <summary>
-    /// Prevent the addition of underlines in the input text
+    /// Use our own <see cref="VRInputSystem.InputToggleGet"/> since we might have other bindings not present in the base game
     /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputDisplayReplaceTags))]
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputToggleGet), typeof(InputKey), typeof(string))]
     [HarmonyPrefix]
-    private static bool NoUnderlinePatch(InputManager __instance, ref string __result, ref string _text)
+    private static bool InputToggleGetScheme(ref InputKey key, ref bool __result)
     {
-        _text = __instance.tagDictionary.Aggregate(_text,
-            (current, keyValuePair) => current.Replace(keyValuePair.Key,
-                __instance.InputDisplayGet(keyValuePair.Value, MenuKeybind.KeyType.InputKey, MovementDirection.Up)));
+        __result = VRInputSystem.Instance.InputToggleGet(key.ToString());
 
-        __result = _text;
+        return false;
+    }
 
+    /// <summary>
+    /// Force the game to classify our inputs as Mouse + Keyboard, to keep the game from behaving differently in some
+    /// circumstances
+    /// </summary>
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.TryClassifyDevice))]
+    [HarmonyPrefix]
+    private static bool ForceClassifyAsPC(out InputDeviceType deviceType, ref bool __result)
+    {
+        __result = true;
+        deviceType = InputDeviceType.KeyboardMouse;
         return false;
     }
 
@@ -345,6 +340,12 @@ internal static class InputPatches
         PatchMenuElementServerMouseInputs(IEnumerable<CodeInstruction> instructions) =>
         new CodeMatcher(instructions).PatchMouseInputs().InstructionEnumeration();
 
+    [HarmonyPatch(typeof(MenuElementLanguage), nameof(MenuElementLanguage.Update))]
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction>
+        PatchMenuElementLanguageMouseInputs(IEnumerable<CodeInstruction> instructions) =>
+        new CodeMatcher(instructions).PatchMouseInputs().InstructionEnumeration();
+
     [HarmonyPatch(typeof(MenuElementSliderPlayerMicGainSteam), nameof(MenuElementSliderPlayerMicGainSteam.Update))]
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction>
@@ -366,6 +367,18 @@ internal static class InputPatches
     private static bool PreventDoublePressPatch(Button __instance)
     {
         return !__instance.TryGetComponent<MenuButton>(out _);
+    }
+
+    /// <summary>
+    /// Make sure UI clicks are registered to whichever interactor is currently active
+    /// </summary>
+    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.InputUIClick))]
+    [HarmonyPrefix]
+    private static bool InputUIClick(ref bool __result)
+    {
+        __result = XRRayInteractorManager.Instance?.GetTriggerDown() ?? SemiFunc.InputDown(InputKey.UIClick);
+
+        return false;
     }
 
     private static bool GetMouseButtonVR(int button)

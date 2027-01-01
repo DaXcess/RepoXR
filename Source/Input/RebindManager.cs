@@ -38,6 +38,16 @@ public class RebindManager : MonoBehaviour
         "<QuestProTouchController>/triggerSlide",
         "<QuestProTouchController>/triggerProximity",
         "<QuestProTouchController>/thumbProximity",
+        "<SteamFrameController>/faceButtonBottomTouched",
+        "<SteamFrameController>/faceButtonTopTouched",
+        "<SteamFrameController>/faceButtonInsideTouched",
+        "<SteamFrameController>/faceButtonOutsideTouched",
+        "<SteamFrameController>/systemTouched",
+        "<SteamFrameController>/gripTouched",
+        "<SteamFrameController>/thumbstickTouched",
+        "<SteamFrameController>/triggerTouched",
+        "<SteamFrameController>/shoulderTouched",
+        "<SteamFrameController>/menuTouched",
         "*/isTracked",
     ];   
     

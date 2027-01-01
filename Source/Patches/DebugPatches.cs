@@ -15,8 +15,8 @@ internal static class DebugPatches
     private static IEnumerable<CodeInstruction> InjectVRTextPatch(IEnumerable<CodeInstruction> instructions)
     {
         return new CodeMatcher(instructions)
-            .MatchForward(false, new CodeMatch(OpCodes.Ldstr, "{0}\n{1} ({2})"))
-            .SetOperandAndAdvance("{0} (VR)\n{1} ({2})")
+            .MatchForward(false, new CodeMatch(OpCodes.Ldstr, "\n"))
+            .SetOperandAndAdvance(" (VR)\n")
             .InstructionEnumeration();
     }
 }
